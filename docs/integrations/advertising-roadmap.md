@@ -31,8 +31,10 @@ production data, launching campaigns, or deployment.
   not present. app_links currently handles content links, not acquisition.
 - Apple offer evidence recognizes ANCHORVIP and ANCHORAMBASSADOR. Complimentary
   yearly access is separate and is not proof of a store redemption.
-- There is an admin advertising diagnostics API, but no acquisition/spend/ROAS
-  dashboard or stored campaign attribution.
+- There is an admin advertising diagnostics API and a mock-only Advertising
+  Analytics page at `/admin/advertising` (added 2026-11-28). It previews acquisition,
+  spend, subscription conversion and revenue using local fixtures and sample
+  periods. There is no live reporting connection or stored campaign attribution.
 
 ## Shared structure prepared
 

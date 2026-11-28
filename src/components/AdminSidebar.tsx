@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "@/components/AdminLink";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
-import { Activity, Bell, ChevronRight, FileText, FolderOpen, HelpCircle, LayoutDashboard, LifeBuoy, Menu, Settings, Tag, Users, X } from "lucide-react";
+import { Activity, BarChart3, Bell, ChevronRight, FileText, FolderOpen, HelpCircle, LayoutDashboard, LifeBuoy, Menu, Settings, Tag, Users, X } from "lucide-react";
 import styles from "./AdminSidebar.module.css";
 
 const sections = [
@@ -12,6 +12,7 @@ const sections = [
     { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
     { label: "Users", href: "/admin/users", icon: Users },
     { label: "Subscriptions & offers", href: "/admin/offers", icon: Tag },
+    { label: "Advertising analytics", href: "/admin/advertising", icon: BarChart3 },
   ] },
   { label: "Library", links: [
     { label: "Activities", href: "/admin/activities", icon: Activity },
