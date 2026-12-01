@@ -12,7 +12,7 @@ const sections = [
     { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
     { label: "Users", href: "/admin/users", icon: Users },
     { label: "Subscriptions & offers", href: "/admin/offers", icon: Tag },
-    { label: "Advertising analytics", href: "/admin/advertising", icon: BarChart3 },
+    { label: "Marketing Analytics", href: "/admin/advertising", icon: BarChart3 },
   ] },
   { label: "Library", links: [
     { label: "Activities", href: "/admin/activities", icon: Activity },

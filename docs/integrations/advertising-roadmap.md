@@ -31,10 +31,27 @@ production data, launching campaigns, or deployment.
   not present. app_links currently handles content links, not acquisition.
 - Apple offer evidence recognizes ANCHORVIP and ANCHORAMBASSADOR. Complimentary
   yearly access is separate and is not proof of a store redemption.
-- There is an admin advertising diagnostics API and a mock-only Advertising
-  Analytics page at `/admin/advertising` (added 2026-11-28). It previews acquisition,
+- There is an admin advertising diagnostics API and a sample-data Marketing
+  Analytics overview at `/admin/advertising` (added 2026-11-28). It previews acquisition,
   spend, subscription conversion and revenue using local fixtures and sample
-  periods. There is no live reporting connection or stored campaign attribution.
+  periods. The preview now supports inclusive custom date ranges, 7/14-day and
+  monthly sample periods, and campaign-to-ad drill-down with a platform filter.
+  Subscription breakdowns cross monthly/annual plans with promotional/full-price
+  paid first payments, with a source filter. Acquisition distinguishes paid ads,
+  organic social, website referrals, ambassador referrals, email and unknown.
+  Retention and renewal previews use a separate existing-subscriber cohort and
+  explicit period/denominator definitions. Calendar-period financial fixtures
+  separate first payments, renewals, net platform fees and refunds in integer
+  cents. Net totals stay unavailable when statement coverage is incomplete.
+  These are fictional classifications, lifecycle records and financial statements,
+  not live offer, attribution, retention or actual store-proceeds evidence.
+  Daily fixtures cover November 2026; missing/partial coverage is labeled.
+  There is no live reporting connection or stored campaign attribution.
+- Marketing Analytics now includes a self-service Tracking links view, with
+  standardized source presets and a shared MongoDB link library. It generates
+  UTM-tagged URLs for newsletters, ambassadors, social and other initiatives;
+  this does not yet collect clicks or attribute installs/payments. See
+  [Marketing links](marketing-links.md). Implementation is local, not deployed.
 
 ## Shared structure prepared
 

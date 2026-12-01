@@ -1,0 +1,129 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ts = require('typescript');
+const { NextRequest } = require('next/server');
+const jwt = require('jsonwebtoken');
+function load(file, mocks = {}, env = {}) {
+  const module = { exports: {} };
+  const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
+  }).outputText;
+  new Function('require', 'module', 'exports', 'process', code)(name => mocks[name] ?? require(name), module, module.exports, { env });
+  return module.exports;
+}
+const links = load('src/lib/marketing/links.ts');
+const input = { name: 'January newsletter', destination: 'https://example.com/app?lang=en&utm_source=old&utm_term=old#download', channel: 'email', source: 'Newsletter', campaign: 'January 2027 Newsletter', content: 'App Button' };
+
+test('newsletter links normalize tags and preserve the destination query and fragment', () => {
+  const result = links.buildMarketingLink(input);
+  const url = new URL(result.url);
+  assert.equal(url.searchParams.get('lang'), 'en');
+  assert.equal(url.searchParams.get('utm_source'), 'newsletter');
+  assert.equal(url.searchParams.get('utm_medium'), 'email');
+  assert.equal(url.searchParams.get('utm_campaign'), 'january_2027_newsletter');
+  assert.equal(url.searchParams.get('utm_content'), 'app_button');
+  assert.equal(url.searchParams.has('utm_term'), false);
+  assert.equal(url.hash, '#download');
+  assert.ok(!result.destination.includes('utm_'));
+  const next = links.buildMarketingLink({ ...result, campaign: 'February 2027 Newsletter' });
+  assert.notEqual(next.url, result.url);
+  assert.equal(new URL(next.url).searchParams.get('utm_source'), 'newsletter');
+});
+
+test('each marketing source has a distinct medium and optional placements stay optional', () => {
+  const media = new Set();
+  for (const channel of Object.keys(links.marketingChannels)) {
+    const result = links.buildMarketingLink({ ...input, channel, content: '' });
+    const url = new URL(result.url);
+    media.add(url.searchParams.get('utm_medium'));
+    assert.equal(url.searchParams.has('utm_content'), false);
+  }
+  assert.equal(media.size, 6);
+});
+
+test('unsafe destinations, malformed labels and prototype channel keys are rejected', () => {
+  for (const destination of ['javascript:alert(1)', 'http://example.com', 'https://user:pass@example.com', 'https://localhost', 'not a url']) {
+    assert.throws(() => links.buildMarketingLink({ ...input, destination }));
+  }
+  for (const change of [{ channel: '__proto__' }, { channel: 'constructor' }, { name: '' }, { source: 'customer@example.com' }, { campaign: 'bad\nvalue' }, { content: 'a'.repeat(81) }]) {
+    assert.throws(() => links.buildMarketingLink({ ...input, ...change }));
+  }
+});
+
+function setup() {
+  const records = new Map();
+  const calls = { db: 0, filter: null, skip: 0, limit: 0 };
+  const model = {
+    init: async () => {},
+    updateOne: async ({ key }, update) => {
+      if (records.has(key)) return { upsertedCount: 0 };
+      records.set(key, { _id: String(records.size + 1), ...update.$setOnInsert, createdAt: new Date().toISOString() });
+      return { upsertedCount: 1 };
+    },
+    findOne: ({ key }) => ({ select: () => ({ lean: async () => records.get(key) }) }),
+    find: filter => {
+      calls.filter = filter;
+      const query = { select: () => query, sort: () => query, skip: value => { calls.skip = value; return query; }, limit: value => { calls.limit = value; return query; }, lean: async () => [...records.values()] };
+      return query;
+    },
+    countDocuments: async () => records.size,
+  };
+  const api = load('src/app/api/admin/marketing-links/route.ts', {
+    '@/lib/db': { connectDB: async () => { calls.db++; } },
+    '@/models/MarketingLink': { MarketingLink: model }, '@/lib/marketing/links': links,
+  }, { JWT_SECRET: 'test-only' });
+  const request = (method = 'GET', role = 'admin', body = input, extra = {}) => new NextRequest(`https://admin.example.com/api/admin/marketing-links${extra.query || ''}`, {
+    method,
+    headers: { cookie: role ? `admin_session=${jwt.sign({ role }, 'test-only')}` : '', origin: extra.origin ?? 'https://admin.example.com', 'Content-Type': 'application/json' },
+    ...(method === 'POST' ? { body: JSON.stringify(body) } : {}),
+  });
+  return { api, request, calls, model, records };
+}
+
+test('admin auth and same-origin checks reject writes before touching the database', async () => {
+  const { api, request, calls } = setup();
+  assert.equal((await api.GET(request('GET', 'user'))).status, 401);
+  assert.equal((await api.POST(request('POST', ''))).status, 401);
+  assert.equal((await api.POST(request('POST', 'admin', input, { origin: 'https://unrelated.example' }))).status, 403);
+  assert.equal((await api.POST(request('POST', 'admin', { ...input, destination: 'javascript:alert(1)' }))).status, 400);
+  assert.equal(calls.db, 0);
+});
+
+test('saved links are canonical, duplicate-safe and shared through the listing endpoint', async () => {
+  const { api, request, records } = setup();
+  const first = await api.POST(request('POST'));
+  assert.equal(first.status, 201);
+  const saved = (await first.json()).item;
+  assert.equal(saved.url, links.buildMarketingLink(input).url);
+  const duplicate = await api.POST(request('POST', 'admin', { ...input, name: 'Another label' }));
+  assert.equal(duplicate.status, 200);
+  assert.equal((await duplicate.json()).existing, true);
+  assert.equal(records.size, 1);
+  const response = await api.GET(request());
+  assert.match(response.headers.get('Cache-Control'), /no-store/);
+  const list = await response.json();
+  assert.equal(list.items[0].id, saved.id);
+  assert.equal(list.items[0].name, input.name);
+  assert.equal(list.total, 1);
+});
+
+test('library search escapes regex operators and validates pagination', async () => {
+  const { api, request, calls } = setup();
+  assert.equal((await api.GET(request('GET', 'admin', input, { query: '?page=0' }))).status, 400);
+  assert.equal(calls.db, 0);
+  await api.GET(request('GET', 'admin', input, { query: '?q=a.*&page=2' }));
+  assert.equal(calls.filter.$or[0].name.$regex, 'a\\.\\*');
+  assert.equal(calls.skip, 10);
+  assert.equal(calls.limit, 10);
+});
+
+test('database failure is reported without exposing credentials or claiming a save', async () => {
+  const { api, request, model } = setup();
+  model.updateOne = async () => { throw new Error('private connection information'); };
+  const response = await api.POST(request('POST'));
+  assert.equal(response.status, 503);
+  const result = await response.json();
+  assert.ok(!result.error.includes('private connection'));
+  assert.match(result.error, /Could not save/);
+});
