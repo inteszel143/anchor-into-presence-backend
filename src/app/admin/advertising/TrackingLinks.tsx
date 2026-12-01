@@ -69,7 +69,7 @@ export default function TrackingLinks() {
     <section className={styles.card} aria-labelledby="tracking-links-title">
       <h2 id="tracking-links-title">Create a tracking link</h2>
       <p className={styles.description}>Create links for newsletters, ambassador promotions, social posts and other campaigns. Reuse a saved link as the starting point for your next promotion.</p>
-      <p className={styles.linkNotice}>These links carry campaign tags. They do not yet record clicks or connect app installs and subscriptions to a campaign. Marketing reports remain a sample preview until measurement integrations are connected.</p>
+      <p className={styles.linkNotice}>These links carry campaign tags. They do not yet record clicks or connect app installs and subscriptions to a campaign. Account and verified payment totals are available in Analytics overview; campaign attribution is not yet connected.</p>
       <form onSubmit={event => { event.preventDefault(); setError(''); setFeedback(''); try { setGenerated(buildMarketingLink(form)); } catch (error) { setGenerated(null); setError(error instanceof Error ? error.message : 'Check the link details.'); } }} noValidate>
         <fieldset className={styles.linkFields} disabled={saving}>
           <legend className={styles.srOnly}>Marketing link details</legend>

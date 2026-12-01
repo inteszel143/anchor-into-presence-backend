@@ -1,6 +1,6 @@
 # Marketing Analytics tracking links
 
-Status: local implementation, not deployed. Analytics remain fictional previews.
+Status: local implementation, not deployed. Analytics use backend account and verified payment records; attribution is not yet connected.
 The UI label is now Marketing Analytics; `/admin/advertising` is retained so
 existing bookmarks continue working. The page has Analytics overview and Tracking
 links views.

@@ -31,22 +31,18 @@ production data, launching campaigns, or deployment.
   not present. app_links currently handles content links, not acquisition.
 - Apple offer evidence recognizes ANCHORVIP and ANCHORAMBASSADOR. Complimentary
   yearly access is separate and is not proof of a store redemption.
-- There is an admin advertising diagnostics API and a sample-data Marketing
-  Analytics overview at `/admin/advertising` (added 2026-11-28). It previews acquisition,
-  spend, subscription conversion and revenue using local fixtures and sample
-  periods. The preview now supports inclusive custom date ranges, 7/14-day and
-  monthly sample periods, and campaign-to-ad drill-down with a platform filter.
-  Subscription breakdowns cross monthly/annual plans with promotional/full-price
-  paid first payments, with a source filter. Acquisition distinguishes paid ads,
-  organic social, website referrals, ambassador referrals, email and unknown.
-  Retention and renewal previews use a separate existing-subscriber cohort and
-  explicit period/denominator definitions. Calendar-period financial fixtures
-  separate first payments, renewals, net platform fees and refunds in integer
-  cents. Net totals stay unavailable when statement coverage is incomplete.
-  These are fictional classifications, lifecycle records and financial statements,
-  not live offer, attribution, retention or actual store-proceeds evidence.
-  Daily fixtures cover November 2026; missing/partial coverage is labeled.
-  There is no live reporting connection or stored campaign attribution.
+- Marketing Analytics at `/admin/advertising` now reads the authenticated,
+  no-store `/api/admin/marketing-analytics` endpoint. Fictional reports were removed.
+  UTC date ranges (maximum 366 days) filter currently verified account creation
+  dates and production AdPayment purchase dates. Test/deleting/missing owners,
+  sandbox and free payments are excluded. Payment delivery state does not filter
+  verified revenue. Counts include distinct paying accounts and recorded renewals;
+  gross revenue is grouped by store, plan and currency, never combined across currencies.
+  This ledger depends on payment ingestion and is not a complete financial archive:
+  deletion removes records, older payments may be absent and refunds are not deducted.
+  Attribution, campaigns/ads, spend/CAC/ROAS, promotional/full-price classification,
+  retention and fees/refunds/net revenue explicitly show unavailable. DB failures
+  show an error, not zero or sample totals. Local implementation is not deployed.
 - Marketing Analytics now includes a self-service Tracking links view, with
   standardized source presets and a shared MongoDB link library. It generates
   UTM-tagged URLs for newsletters, ambassadors, social and other initiatives;
