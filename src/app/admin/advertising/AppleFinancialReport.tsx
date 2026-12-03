@@ -1,0 +1,61 @@
+"use client";
+
+import { useEffect, useRef, useState } from 'react';
+import type { AppleFinanceReport } from '@/lib/marketing/appleFinance';
+import styles from './advertising.module.css';
+
+export default function AppleFinancialReport() {
+  const [month, setMonth] = useState('');
+  const [report, setReport] = useState<AppleFinanceReport | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const now = new Date();
+    setMonth(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7));
+    return () => pending.current?.abort();
+  }, []);
+  const load = async () => {
+    pending.current?.abort();
+    const controller = new AbortController(); pending.current = controller;
+    setLoading(true); setError(null); setReport(null);
+    try {
+      const response = await fetch(`/api/admin/marketing-analytics/finance?${new URLSearchParams({ month })}`, { cache: 'no-store', signal: controller.signal });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Apple financial reports could not be loaded.');
+      if (data.month !== month || !Array.isArray(data.rows) || !Array.isArray(data.productIds)) throw new Error('The server returned an invalid financial report.');
+      if (!controller.signal.aborted) setReport(data);
+    } catch (failure) {
+      if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Apple financial reports could not be loaded.');
+    } finally { if (!controller.signal.aborted) setLoading(false); }
+  };
+  const money = (value: number, currency: string) => value.toLocaleString('en-US', { style: 'currency', currency });
+  return <div className={styles.detail}>
+    <h3>Apple financial report</h3>
+    <p className={styles.description}>Settled sales, refunds and net proceeds reported by Apple. Choose an Apple fiscal month; the purchase-date filter above does not apply to this report.</p>
+    <form className={styles.toolbar} onSubmit={event => { event.preventDefault(); if (!loading) void load(); }}>
+      <label htmlFor="apple-fiscal-month">Apple fiscal month<input id="apple-fiscal-month" type="month" required min="2008-01" value={month} disabled={loading} onChange={event => { setMonth(event.target.value); setReport(null); setError(null); }} /></label>
+      <button className={styles.actionButton} type="submit" disabled={loading || !month} aria-busy={loading}>{loading ? 'Loading financial report…' : 'Load financial report'}</button>
+    </form>
+    {loading && <p role="status" className={styles.reportContext}>Retrieving Apple’s financial report…</p>}
+    {error && <p role="alert" className={styles.error}>{error}</p>}
+    {!loading && !error && !report && <p className={styles.reportContext}>Load a published report to view refunds, fees and taxes, and net proceeds.</p>}
+    {report && <>
+      <p className={styles.reportContext}>Apple fiscal month {report.month}{report.period ? ` · ${report.period.start} – ${report.period.end}` : ''} · Retrieved {new Date(report.generatedAt).toLocaleString('en-US', { timeZone: 'UTC' })} UTC</p>
+      {report.rows.length ? <div className={styles.tableScroll} role="region" aria-label="Apple financial revenue" tabIndex={0}>
+        <table className={styles.table}>
+          <thead><tr><th scope="col">Store / currencies</th><th scope="col">Settled gross</th><th scope="col">Refunds</th><th scope="col">Fees &amp; taxes</th><th scope="col">Net proceeds</th></tr></thead>
+          <tbody>{report.rows.map(row => <tr key={`${row.customerCurrency}:${row.proceedsCurrency}`}>
+            <th scope="row">Apple App Store<span className={styles.recordId}>Charged: {row.customerCurrency} · Proceeds: {row.proceedsCurrency}</span></th>
+            <td>{money(row.gross, row.customerCurrency)}</td>
+            <td>{money(row.refunds, row.customerCurrency)}</td>
+            <td>{row.feesAndTaxes === null ? 'Different settlement currency' : money(row.feesAndTaxes, row.customerCurrency)}</td>
+            <td>{money(row.netRevenue, row.proceedsCurrency)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div> : <p className={styles.empty}>Apple’s report contains no rows for the configured products in this fiscal month. Check product coverage if you expected sales.</p>}
+      <p className={styles.footnote}>Fees &amp; taxes = settled gross − refunds − net proceeds, only when the currencies match. Apple’s report does not separate commission from taxes. Net proceeds include returns and are not the bank payout. Monthly settled amounts may differ from purchase-date totals above.</p>
+      <details><summary>Products included in this report</summary><ul>{report.productIds.map(id => <li key={id}>{id}</li>)}</ul></details>
+    </>}
+  </div>;
+}

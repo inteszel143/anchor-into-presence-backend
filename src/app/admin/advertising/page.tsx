@@ -5,6 +5,7 @@ import { LoaderCircle } from "lucide-react";
 import { dateRangeError, reportPeriods, paymentTotals, type DateRange, type MarketingReport } from "@/lib/marketing/report";
 import styles from "./advertising.module.css";
 import TrackingLinks from "./TrackingLinks";
+import AppleFinancialReport from "./AppleFinancialReport";
 import MetaAdvertisingReport from "./MetaAdvertisingReport";
 import type { MetaReport } from "@/lib/marketing/metaReport";
 
@@ -114,7 +115,24 @@ export default function MarketingAnalyticsPage() {
           </tbody><tfoot><tr><th scope="row">Total</th><td>{number(totals.initialPayments)}</td><td>{number(totals.renewalPayments)}</td><td>{number(totals.payments)}</td><td>{money(totals.gross)}</td></tr></tfoot></table></div>
           <p className={styles.footnote}>Promotional / full price: Unavailable. Verified pricing classification is not yet available in the reporting ledger.</p>
         </section>
-        <section className={styles.card}><h2>Revenue by store</h2><div className={styles.tableScroll} role="region" aria-label="Revenue by store" tabIndex={0}><table className={styles.table}><thead><tr><th scope="col">Store</th><th scope="col">Initial gross</th><th scope="col">Renewal gross</th><th scope="col">Total gross</th><th scope="col">Platform fees</th><th scope="col">Refunds</th><th scope="col">Net revenue</th></tr></thead><tbody>{(["ios", "android"] as const).map(store => { const total = paymentTotals(groups.filter(row => row.store === store)); return <tr key={store}><th scope="row">{store === "ios" ? "Apple App Store" : "Google Play"}</th><td>{money(total.initialGross)}</td><td>{money(total.renewalGross)}</td><td>{money(total.gross)}</td><td>Unavailable</td><td>Unavailable</td><td>Unavailable</td></tr>; })}</tbody></table></div><p className={styles.footnote}>Actual proceeds require store financial reports and refund reconciliation. Gross revenue is not net revenue.</p></section>
+        <section className={styles.card}>
+          <h2>Revenue by store</h2>
+          <div className={styles.tableScroll} role="region" aria-label="Revenue by store" tabIndex={0}>
+            <table className={styles.table}>
+              <thead><tr><th scope="col">Store</th><th scope="col">Initial gross</th><th scope="col">Renewal gross</th><th scope="col">Total gross</th></tr></thead>
+              <tbody>{(["ios", "android"] as const).map(store => {
+                const total = paymentTotals(groups.filter(row => row.store === store));
+                return <tr key={store}>
+                  <th scope="row">{store === "ios" ? "Apple App Store" : "Google Play"}</th>
+                  {total.payments > 0 ? <><td>{money(total.initialGross)}</td><td>{money(total.renewalGross)}</td><td>{money(total.gross)}</td></> :
+                    <td colSpan={3}>No recorded payments for this period{selectedCurrency ? ` in ${selectedCurrency}` : ""}.</td>}
+                </tr>;
+              })}</tbody>
+            </table>
+          </div>
+          <p className={styles.footnote}>Purchase totals are gross, before fees and refunds. Use the Apple financial report below for settled amounts and net proceeds.</p>
+          <AppleFinancialReport />
+        </section>
         <div className={styles.columns}>
           <section className={styles.card}><h2>Subscriber retention</h2><p className={styles.empty}>Unavailable</p><p className={styles.description}>Retention, churn and renewal success rates require complete subscription lifecycle history, including expirations and failed renewals.</p></section>
           <section className={styles.card}><h2>Acquisition by source</h2><p className={styles.empty}>Unavailable</p><p className={styles.description}>Paid advertising, organic social, website referrals, ambassador referrals and email marketing require attribution connected to installs and subscriptions. Tracking links are available, but do not yet provide this attribution.</p></section>

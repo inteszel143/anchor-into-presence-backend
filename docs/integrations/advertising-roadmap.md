@@ -41,8 +41,14 @@ production data, launching campaigns, or deployment.
   This ledger depends on payment ingestion and is not a complete financial archive:
   deletion removes records, older payments may be absent and refunds are not deducted.
   User-level attribution, subscriber CAC, promotional/full-price classification,
-  retention and fees/refunds/net revenue explicitly show unavailable. DB failures
+  retention remain unavailable. Purchase-ledger totals exclude financial adjustments. DB failures
   show an error, not zero or sample totals. Local implementation is not deployed.
+- Apple financial reporting now has a separate admin-only connector and fiscal-month
+  control in Revenue by store. It reads consolidated Apple financial reports for an
+  explicit product allowlist, displaying settled gross, returns and net proceeds.
+  Fees and taxes are a combined deduction only when currencies match; commission
+  alone is not supplied by the report. Implementation is local, not deployed or
+  verified against a live financial report. See [setup](apple-financial-reporting.md).
 - Meta platform/campaign/ad reports now use a separate read-only Insights connector
   at `/api/admin/marketing-analytics/meta`, scoped by promoted app ID. The admin
   supports platform filtering and campaign-to-ad drill-down, with Meta-reported
