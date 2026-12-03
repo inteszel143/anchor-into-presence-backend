@@ -40,9 +40,15 @@ production data, launching campaigns, or deployment.
   gross revenue is grouped by store, plan and currency, never combined across currencies.
   This ledger depends on payment ingestion and is not a complete financial archive:
   deletion removes records, older payments may be absent and refunds are not deducted.
-  Attribution, campaigns/ads, spend/CAC/ROAS, promotional/full-price classification,
+  User-level attribution, subscriber CAC, promotional/full-price classification,
   retention and fees/refunds/net revenue explicitly show unavailable. DB failures
   show an error, not zero or sample totals. Local implementation is not deployed.
+- Meta platform/campaign/ad reports now use a separate read-only Insights connector
+  at `/api/admin/marketing-analytics/meta`, scoped by promoted app ID. The admin
+  supports platform filtering and campaign-to-ad drill-down, with Meta-reported
+  installs, app purchase events/value, spend and ROAS where returned. Reports use
+  account currency/time zone and short-lived caching; no durable importer or
+  per-user attribution is implemented. See [Meta reporting](meta-reporting.md).
 - Marketing Analytics now includes a self-service Tracking links view, with
   standardized source presets and a shared MongoDB link library. It generates
   UTM-tagged URLs for newsletters, ambassadors, social and other initiatives;

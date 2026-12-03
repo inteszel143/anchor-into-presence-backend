@@ -56,6 +56,7 @@
 .toolbar input { min-height: 44px; min-width: 150px; border: 1px solid var(--admin-border); border-radius: 9px; padding: 8px 12px; background: var(--admin-surface); color: var(--admin-text); font: inherit; }
 .actionButton { min-height: 44px; border: 1px solid var(--admin-border); background: var(--admin-highlight); color: var(--admin-text); padding: 10px 16px; border-radius: 9px; font: inherit; font-size: 13px; cursor: pointer; }
 .reportContext { color: var(--admin-muted); font-size: 12px; line-height: 1.7; margin: 0; }
+.reportContext + .metrics { margin-top: var(--card-gap); }
 .error { color: #a12c32; font-size: 13px; }
 .empty { padding: 16px; border: 1px dashed var(--admin-border); border-radius: 10px; color: var(--admin-muted); font-size: 13px; line-height: 1.7; }
 .drilldown { margin-top: var(--card-gap); }
@@ -127,3 +128,6 @@
 
 .page .loadingButton[aria-busy="true"] { opacity: 1; cursor: progress; }
 .loadingStatus { display: flex; align-items: center; justify-content: center; gap: 12px; }
+
+.metaReports { display: grid; gap: var(--card-gap); min-width: 0; }
+.metaReports .reportContext { margin-top: 16px; }

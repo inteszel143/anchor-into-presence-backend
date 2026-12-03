@@ -5,6 +5,8 @@ import { LoaderCircle } from "lucide-react";
 import { dateRangeError, reportPeriods, paymentTotals, type DateRange, type MarketingReport } from "@/lib/marketing/report";
 import styles from "./advertising.module.css";
 import TrackingLinks from "./TrackingLinks";
+import MetaAdvertisingReport from "./MetaAdvertisingReport";
+import type { MetaReport } from "@/lib/marketing/metaReport";
 
 const number = (value: number) => value.toLocaleString("en-US");
 
@@ -17,6 +19,8 @@ export default function MarketingAnalyticsPage() {
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<MarketingReport | null>(null);
   const [loading, setLoading] = useState(true);
+  const [metaReport, setMetaReport] = useState<MetaReport | null>(null);
+  const [metaError, setMetaError] = useState<string | null>(null);
   const [loadingAction, setLoadingAction] = useState<"apply" | "refresh" | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [currency, setCurrency] = useState("");
@@ -29,8 +33,8 @@ export default function MarketingAnalyticsPage() {
       const timer = window.setTimeout(resolve, 650);
       controller.signal.addEventListener("abort", () => { window.clearTimeout(timer); resolve(); }, { once: true });
     });
-    setLoading(true); setReport(null); setError(null);
-    (async () => {
+    setLoading(true); setReport(null); setError(null); setMetaReport(null); setMetaError(null);
+    const loadBackend = async () => {
       try {
         const response = await fetch(`/api/admin/marketing-analytics?${new URLSearchParams(range)}`, { cache: "no-store", signal: controller.signal });
         const data = await response.json();
@@ -39,11 +43,22 @@ export default function MarketingAnalyticsPage() {
         if (!controller.signal.aborted) setReport(data);
       } catch (failure) {
         if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Marketing data could not be loaded.");
-      } finally {
-        await minimumFeedback;
-        if (!controller.signal.aborted) { setLoading(false); setLoadingAction(null); }
       }
-    })();
+    };
+    const loadMeta = async () => {
+      try {
+        const response = await fetch(`/api/admin/marketing-analytics/meta?${new URLSearchParams(range)}`, { cache: "no-store", signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Meta reports could not be loaded.");
+        if (!Array.isArray(data.rows) || !data.account || data.range?.start !== range.start || data.range?.end !== range.end) throw new Error("Meta returned an invalid report. Please retry.");
+        if (!controller.signal.aborted) setMetaReport(data);
+      } catch (failure) {
+        if (!controller.signal.aborted) setMetaError(failure instanceof Error ? failure.message : "Meta reports could not be loaded.");
+      }
+    };
+    void Promise.all([loadBackend(), loadMeta(), minimumFeedback]).finally(() => {
+      if (!controller.signal.aborted) { setLoading(false); setLoadingAction(null); }
+    });
     return () => controller.abort();
   }, [range, refresh]);
   const selectedCurrency = report?.currencies.includes(currency) ? currency : report?.currencies[0] ?? "";
@@ -55,7 +70,7 @@ export default function MarketingAnalyticsPage() {
     if (!problem) { setLoadingAction(action); setReport(null); setLoading(true); setRange({ start: next.start, end: next.end }); }
   };
   return <div className={styles.page}>
-    <header className={styles.heading}><div><p className={styles.eyebrow}>Growth overview</p><h1>Marketing Analytics</h1><p>Account registrations and verified subscription payments from the backend.</p></div></header>
+    <header className={styles.heading}><div><p className={styles.eyebrow}>Growth overview</p><h1>Marketing Analytics</h1><p>Verified subscription activity and Meta advertising performance.</p></div></header>
     <nav className={styles.viewSwitch} aria-label="Marketing Analytics views"><button type="button" aria-pressed={view === "overview"} onClick={() => setView("overview")}>Analytics overview</button><button type="button" aria-pressed={view === "links"} onClick={() => setView("links")}>Tracking links</button></nav>
     {view === "links" ? <TrackingLinks /> : <>
       <form className={styles.dateForm} noValidate onSubmit={event => { event.preventDefault(); if (!loading) apply(draft); }}>
@@ -104,22 +119,8 @@ export default function MarketingAnalyticsPage() {
           <section className={styles.card}><h2>Subscriber retention</h2><p className={styles.empty}>Unavailable</p><p className={styles.description}>Retention, churn and renewal success rates require complete subscription lifecycle history, including expirations and failed renewals.</p></section>
           <section className={styles.card}><h2>Acquisition by source</h2><p className={styles.empty}>Unavailable</p><p className={styles.description}>Paid advertising, organic social, website referrals, ambassador referrals and email marketing require attribution connected to installs and subscriptions. Tracking links are available, but do not yet provide this attribution.</p></section>
         </div>
-        <section className={styles.card} aria-labelledby="platform-acquisition-title">
-          <h2 id="platform-acquisition-title">Acquisition by Platform</h2>
-          <p className={styles.description}>Compare app installs and paid subscriptions attributed to each advertising platform.</p>
-          <p className={styles.empty}>Unavailable — platform attribution and advertising reports are not connected.</p>
-          <div className={styles.tableScroll} role="region" aria-label="Acquisition by platform" tabIndex={0}>
-            <table className={styles.table}>
-              <thead><tr><th scope="col">Platform</th><th scope="col">App installs</th><th scope="col">Paid subscribers</th><th scope="col">Attributed revenue</th><th scope="col">Ad spend</th><th scope="col">ROAS</th></tr></thead>
-              <tbody>{["Facebook", "Instagram", "TikTok", "Google Ads (excluding YouTube)", "YouTube"].map(platform => <tr key={platform}>
-                <th scope="row">{platform}</th><td>Unavailable</td><td>Unavailable</td><td>Unavailable</td><td>Unavailable</td><td>Unavailable</td>
-              </tr>)}</tbody>
-            </table>
-          </div>
-          <p className={styles.footnote}>Unavailable does not mean zero activity. Verified backend payments cannot be assigned to an advertising platform without attribution evidence. Google Ads and YouTube will be reported separately to avoid double counting.</p>
-        </section>
-        <section className={styles.card}><h2>Campaigns and advertisements</h2><p className={styles.empty}>Unavailable — advertising reports are not connected.</p><p className={styles.description}>Campaign and individual advertisement drill-down, ad spend, customer acquisition cost and return on ad spend require platform reporting and conversion attribution. Meta account configuration alone does not populate these reports.</p></section>
       </>}
+      <MetaAdvertisingReport key={`${range?.start}:${range?.end}:${refresh}`} report={metaReport} loading={loading} error={metaError} onRetry={() => setRefresh(value => value + 1)} />
     </>}
   </div>;
 }

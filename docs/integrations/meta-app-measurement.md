@@ -125,3 +125,9 @@ References: [Meta activities API](https://developers.facebook.com/docs/graph-api
 [Apple price units](https://developer.apple.com/documentation/appstoreservernotifications/price),
 [Google Orders API](https://developers.google.com/android-publisher/api-ref/rest/v3/orders),
 [Apple notification verifier](https://github.com/apple/app-store-server-library-node).
+
+## Admin advertising reports
+
+The inbound Insights connector is separate from app event delivery. See
+[Meta reporting](meta-reporting.md) for its reporting token, app-only scope,
+platform/campaign/ad drill-down, data limits and validation status.
