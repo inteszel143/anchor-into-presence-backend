@@ -52,9 +52,35 @@ function tsv(text: string): string[][] {
 export function parseAppleFinance(text: string, month: string, productIds: string[]): AppleFinanceReport {
   if (Buffer.byteLength(text) > LIMIT) throw new FinanceError('Financial report exceeds the supported size.');
   if (!productIds.length) throw new FinanceError('Configure the app’s financial report product IDs.', 503, 'not_configured');
-  const [header, ...records] = tsv(text);
+  const [rawHeader, ...body] = tsv(text);
+  // Apple documentation uses the singular; downloaded ZZ reports use the plural.
+  const header = rawHeader?.map(name => name.trim() === 'Sales or Return' ? 'Sale or Return' : name.trim());
   const required = ['Start Date', 'End Date', 'Vendor Identifier', 'Quantity', 'Extended Partner Share', 'Partner Share Currency', 'Sale or Return', 'Customer Price', 'Customer Currency'];
   if (!header || new Set(header).size !== header.length || required.some(name => !header.includes(name))) throw new FinanceError('Apple returned an unsupported financial report format.');
+  // A consolidated report can end with Total_Rows and a country summary.
+  // Only this explicit trailer is accepted; malformed transaction rows still fail.
+  const trailer = body.findIndex(cells => cells[0]?.trim() === 'Total_Rows');
+  const records = trailer < 0 ? body : body.slice(0, trailer);
+  if (trailer >= 0) {
+    const count = body[trailer];
+    if (count.length !== 2 || !/^\d+$/.test(count[1].trim()) || Number(count[1]) !== records.length) {
+      throw new FinanceError('Apple returned an inconsistent financial report row count.');
+    }
+    const summary = body.slice(trailer + 1);
+    if (summary.length) {
+      const expected = ['Country Of Sale', 'Partner Share Currency', 'Quantity', 'Extended Partner Share'];
+      if (summary[0].length !== expected.length || summary[0].some((value, index) => value.trim() !== expected[index])) {
+        throw new FinanceError('Apple returned an unsupported financial report summary.');
+      }
+      for (const cells of summary.slice(1)) {
+        if (cells.length !== 4 || !/^[A-Z]{2}$/.test(cells[0].trim()) || !/^[A-Z]{3}$/.test(cells[1].trim()) || !/^-?\d+$/.test(cells[2].trim())) {
+          throw new FinanceError('Apple returned an invalid financial report summary.');
+        }
+        safe(Number(cells[2].trim()));
+        decimal(cells[3].trim());
+      }
+    }
+  }
   const column = (cells: string[], name: string) => cells[header.indexOf(name)].trim();
   const totals = new Map<string, FinanceRow>();
   let period: AppleFinanceReport['period'] = null, matchedRows = 0;
@@ -104,7 +130,7 @@ export async function getAppleFinance(month: string): Promise<AppleFinanceReport
   for (const [k, v] of Object.entries({ regionCode: 'ZZ', reportType: 'FINANCIAL', reportDate: month, vendorNumber: vendor })) url.searchParams.set(`filter[${k}]`, v);
   const response = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/a-gzip' }, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(45000) });
   if ([401, 403].includes(response.status)) throw new FinanceError('Apple denied financial report access. Check the Team API key and its report permissions.', 503, 'access_denied');
-  if (response.status === 404) throw new FinanceError('Apple has no financial report available for this fiscal month yet.', 404, 'not_ready');
+  if (response.status === 404) throw new FinanceError('Apple did not return a financial report for this fiscal month.', 404, 'not_ready');
   if (!response.ok) throw new FinanceError('Apple could not provide the financial report. Please retry.', 503, 'upstream_error');
   const reader = response.body?.getReader();
   if (!reader) throw new FinanceError('Apple returned an empty report.');

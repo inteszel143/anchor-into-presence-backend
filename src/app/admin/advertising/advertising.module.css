@@ -131,3 +131,11 @@
 
 .metaReports { display: grid; gap: var(--card-gap); min-width: 0; }
 .metaReports .reportContext { margin-top: 16px; }
+
+.financeEmpty { display: grid; justify-items: center; gap: 16px; padding: 32px 24px; border: 1px solid var(--admin-border); border-radius: 14px; background: var(--admin-soft); text-align: center; }
+.financeEmpty > svg { color: var(--admin-muted); }
+.financeEmpty h4 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+.financeEmpty p { max-width: 560px; margin: 6px 0; color: var(--admin-muted); font-size: 13px; line-height: 1.7; }
+.financeEmptyActions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px 20px; }
+.financeEmptyActions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--admin-text); font-size: 13px; text-underline-offset: 4px; }
+.financeEmptyActions a:focus-visible { outline: 3px solid var(--admin-accent, #92967d); outline-offset: 3px; }

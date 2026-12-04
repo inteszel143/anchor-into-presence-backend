@@ -6,6 +6,7 @@ import { dateRangeError, reportPeriods, paymentTotals, type DateRange, type Mark
 import styles from "./advertising.module.css";
 import TrackingLinks from "./TrackingLinks";
 import AppleFinancialReport from "./AppleFinancialReport";
+import GoogleFinancialReport from "./GoogleFinancialReport";
 import MetaAdvertisingReport from "./MetaAdvertisingReport";
 import type { MetaReport } from "@/lib/marketing/metaReport";
 
@@ -132,6 +133,7 @@ export default function MarketingAnalyticsPage() {
           </div>
           <p className={styles.footnote}>Purchase totals are gross, before fees and refunds. Use the Apple financial report below for settled amounts and net proceeds.</p>
           <AppleFinancialReport />
+          <GoogleFinancialReport />
         </section>
         <div className={styles.columns}>
           <section className={styles.card}><h2>Subscriber retention</h2><p className={styles.empty}>Unavailable</p><p className={styles.description}>Retention, churn and renewal success rates require complete subscription lifecycle history, including expirations and failed renewals.</p></section>

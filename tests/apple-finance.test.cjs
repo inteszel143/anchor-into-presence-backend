@@ -86,3 +86,24 @@ test('admin route rejects unauthorized requests before calling Apple and is neve
   const response=await route.GET(request('admin'));
   assert.equal(response.status,200);assert.equal(calls,1);assert.equal(response.headers.get('Cache-Control'),'private, no-store');
 });
+
+test('downloaded Apple ZZ header and country summary do not double-count revenue', () => {
+  const text = report(row(),row({'Vendor Identifier':'other'})).replace('Sale or Return','Sales or Return') +
+    '\nTotal_Rows\t2\nCountry Of Sale\tPartner Share Currency\tQuantity\tExtended Partner Share\nUS\tUSD\t4\t28.00\n';
+  const result = finance.parseAppleFinance(text,'2026-11',['our.monthly']);
+  assert.equal(result.matchedRows,1);
+  assert.equal(result.rows[0].gross,20);
+  assert.equal(result.rows[0].netRevenue,14);
+});
+test('footer count detects truncated transactions and unexpected trailing content', () => {
+  for(const suffix of [
+    '\nTotal_Rows\t2',
+    '\nTotal_Rows\t1\nUnknown\tSummary',
+    '\nTotal_Rows\t1\nCountry Of Sale\tPartner Share Currency\tQuantity\tExtended Partner Share\nUS\tUSD\t1\tNaN',
+    '\nmalformed\ttransaction\nTotal_Rows\t2'
+  ]) assert.throws(()=>finance.parseAppleFinance(report(row())+suffix,'2026-11',['our.monthly']));
+  assert.equal(finance.parseAppleFinance(report(row())+'\nTotal_Rows\t1','2026-11',['our.monthly']).matchedRows,1);
+});
+test('canonical and alias column collisions are rejected', () => {
+  assert.throws(()=>finance.parseAppleFinance(report(row()).replace('Sale or Return','Sale or Return\tSales or Return'),'2026-11',['our.monthly']),/format/);
+});
