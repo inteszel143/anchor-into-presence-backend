@@ -1,8 +1,9 @@
 import { Metadata } from "next";
+import LegalPage from "../_components/LegalPage";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "Privacy Policy for Meditation Application",
+  description: "Read the privacy policy for Anchor Into Presence.",
 };
 
 /**
@@ -22,13 +23,5 @@ async function getPrivacy() {
  */
 export default async function PrivacyPage() {
   const { data } = await getPrivacy();
-
-  return (
-    <main className="mx-auto max-w-4xl px-6 py-12 text-slate-800">
-      <article
-        className="prose mt-6"
-        dangerouslySetInnerHTML={{ __html: data?.description || "" }}
-      />
-    </main>
-  );
+  return <LegalPage kind="privacy" html={data?.description || ""} />;
 }

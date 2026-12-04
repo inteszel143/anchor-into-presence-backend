@@ -1,8 +1,9 @@
 import { Metadata } from "next";
+import LegalPage from "../_components/LegalPage";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions",
-  description: "Terms and Conditions for Meditation Application",
+  description: "Read the terms and conditions for Anchor Into Presence.",
 };
 
 /**
@@ -23,12 +24,5 @@ async function getTerms() {
 export default async function TermsPage() {
   const { data } = await getTerms();
 
-  return (
-    <main className="mx-auto max-w-4xl px-6 py-12 text-slate-800">
-      <article
-        className="prose mt-6"
-        dangerouslySetInnerHTML={{ __html: data?.description || "" }}
-      />
-    </main>
-  );
+  return <LegalPage kind="terms" html={data?.description || ""} />;
 }
