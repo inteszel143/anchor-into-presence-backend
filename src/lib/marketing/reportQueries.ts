@@ -21,17 +21,26 @@ export function paymentReportPipeline(range: DateRange, userCollection: string):
       pipeline: [{ $project: { isTestAccount: 1, deletionPending: 1 } }] } },
     { $match: { 'owner.0': { $exists: true }, 'owner.isTestAccount': { $ne: true }, 'owner.deletionPending': { $ne: true } } },
     { $facet: {
+      metaDelivery: [
+        { $group: { _id: { store: '$platform', state: { $cond: [
+          { $in: ['$state', ['sent', 'pending', 'sending', 'excluded', 'review', 'uncertain']] }, '$state', 'unknown'] } },
+          initial: { $sum: { $cond: ['$renewal', 0, 1] } }, renewals: { $sum: { $cond: ['$renewal', 1, 0] } }, total: { $sum: 1 },
+          latestAcceptedAt: { $max: { $cond: [{ $eq: ['$state', 'sent'] }, '$metaAcceptedAt', null] } } } },
+        { $project: { _id: 0, store: '$_id.store', state: '$_id.state', initial: 1, renewals: 1, total: 1, latestAcceptedAt: 1 } },
+      ],
       summary: [
         { $group: { _id: '$userId', payments: { $sum: 1 }, initialPayments: { $sum: { $cond: ['$renewal', 0, 1] } },
           renewalPayments: { $sum: { $cond: ['$renewal', 1, 0] } }, latestPaymentAt: { $max: '$purchasedAt' } } },
         { $group: { _id: null, payingAccounts: { $sum: 1 }, payments: { $sum: '$payments' },
+          renewingAccounts: { $sum: { $cond: [{ $gt: ['$renewalPayments', 0] }, 1, 0] } },
           initialPayments: { $sum: '$initialPayments' }, renewalPayments: { $sum: '$renewalPayments' }, latestPaymentAt: { $max: '$latestPaymentAt' } } },
         { $project: { _id: 0 } },
       ],
       groups: [
-        { $group: { _id: { store: '$platform', plan: '$plan', currency: '$currency', renewal: '$renewal' },
+        { $group: { _id: { store: '$platform', plan: '$plan', currency: '$currency', renewal: '$renewal',
+          pricing: { $cond: [{ $in: ['$pricing', ['promotional', 'full_price']] }, '$pricing', 'unknown'] } },
           payments: { $sum: 1 }, gross: { $sum: { $toDecimal: '$value' } } } },
-        { $project: { _id: 0, store: '$_id.store', plan: '$_id.plan', currency: '$_id.currency', renewal: '$_id.renewal', payments: 1, gross: { $toString: '$gross' } } },
+        { $project: { _id: 0, store: '$_id.store', plan: '$_id.plan', currency: '$_id.currency', renewal: '$_id.renewal', pricing: '$_id.pricing', payments: 1, gross: { $toString: '$gross' } } },
         { $sort: { currency: 1, store: 1, plan: 1, renewal: 1 } },
       ],
     } },

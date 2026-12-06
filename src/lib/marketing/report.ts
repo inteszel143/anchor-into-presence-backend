@@ -1,13 +1,17 @@
 export type DateRange = { start: string; end: string };
-export type PaymentGroup = { store: 'ios' | 'android'; plan: 'monthly' | 'yearly'; currency: string; renewal: boolean; payments: number; gross: number };
+export type PaymentPricing = 'promotional' | 'full_price' | 'unknown';
+export type PaymentGroup = { store: 'ios' | 'android'; plan: 'monthly' | 'yearly'; currency: string; pricing: PaymentPricing; renewal: boolean; payments: number; gross: number };
+export type MetaDeliveryState = 'sent' | 'pending' | 'sending' | 'excluded' | 'review' | 'uncertain' | 'unknown';
+export type MetaDeliveryRow = { state: MetaDeliveryState; store: 'ios' | 'android'; initial: number; renewals: number; total: number; latestAcceptedAt: string | null };
 export type MarketingReport = {
   range: DateRange; timezone: 'UTC'; generatedAt: string;
   verifiedRegistrations: number;
-  summary: { payments: number; payingAccounts: number; initialPayments: number; renewalPayments: number; latestPaymentAt: string | null };
+  summary: { payments: number; payingAccounts: number; renewingAccounts: number; initialPayments: number; renewalPayments: number; latestPaymentAt: string | null };
   groups: PaymentGroup[];
   currencies: string[];
   measurementEnabled: boolean;
-  availability: { attribution: false; advertisingReports: false; pricingClassification: false; retention: false; financialAdjustments: false };
+  metaDelivery: { enabled: boolean; configured: boolean; rows: MetaDeliveryRow[] };
+  availability: { attribution: false; advertisingReports: false; pricingClassification: boolean; retention: false; financialAdjustments: false };
 };
 const DAY = 86400000;
 export function dateRangeError(range: DateRange, now = new Date()) {
@@ -21,12 +25,26 @@ export function dateRangeError(range: DateRange, now = new Date()) {
 export function reportPeriods(now = new Date()) {
   const end = now.toISOString().slice(0, 10);
   const midnight = Date.parse(end);
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const quarterMonth = Math.floor(month / 3) * 3;
+  const date = (timestamp: number) => new Date(timestamp).toISOString().slice(0, 10);
+  const monthStart = Date.UTC(year, month, 1);
+  const quarterStart = Date.UTC(year, quarterMonth, 1);
+  const yesterday = date(midnight - DAY);
   return {
-    last30: { label: 'Last 30 days', start: new Date(midnight - 29 * DAY).toISOString().slice(0, 10), end },
-    last7: { label: 'Last 7 days', start: new Date(midnight - 6 * DAY).toISOString().slice(0, 10), end },
-    month: { label: 'This month', start: monthStart.toISOString().slice(0, 10), end },
-    previous: { label: 'Last month', start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 10), end: new Date(monthStart.getTime() - DAY).toISOString().slice(0, 10) },
+    today: { label: 'Today', start: end, end },
+    yesterday: { label: 'Yesterday', start: yesterday, end: yesterday },
+    last7: { label: 'Last 7 days', start: date(midnight - 6 * DAY), end },
+    last30: { label: 'Last 30 days', start: date(midnight - 29 * DAY), end },
+    last90: { label: 'Last 90 days', start: date(midnight - 89 * DAY), end },
+    week: { label: 'This week (Mon–Sun)', start: date(midnight - ((now.getUTCDay() + 6) % 7) * DAY), end },
+    month: { label: 'This month', start: date(monthStart), end },
+    previous: { label: 'Last month', start: date(Date.UTC(year, month - 1, 1)), end: date(monthStart - DAY) },
+    quarter: { label: 'This quarter', start: date(quarterStart), end },
+    previousQuarter: { label: 'Last quarter', start: date(Date.UTC(year, quarterMonth - 3, 1)), end: date(quarterStart - DAY) },
+    year: { label: 'This year', start: date(Date.UTC(year, 0, 1)), end },
+    previousYear: { label: 'Last year', start: date(Date.UTC(year - 1, 0, 1)), end: date(Date.UTC(year, 0, 1) - DAY) },
   };
 }
 export function paymentTotals(groups: PaymentGroup[]) {

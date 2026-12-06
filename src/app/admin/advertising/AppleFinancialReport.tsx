@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { FileSearch } from 'lucide-react';
+import { netProceedsByCurrency } from '@/lib/marketing/financeSummary';
 import type { AppleFinanceReport } from '@/lib/marketing/appleFinance';
 import styles from './advertising.module.css';
 
@@ -31,6 +32,7 @@ export default function AppleFinancialReport() {
       }
       if (!response.ok) throw new Error(data.error || 'Apple financial reports could not be loaded.');
       if (data.month !== month || !Array.isArray(data.rows) || !Array.isArray(data.productIds)) throw new Error('The server returned an invalid financial report.');
+      netProceedsByCurrency(data.rows);
       if (!controller.signal.aborted) setReport(data);
     } catch (failure) {
       if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Apple financial reports could not be loaded.');
@@ -61,9 +63,17 @@ export default function AppleFinancialReport() {
     {!loading && !error && !report && !missingMonth && <p className={styles.reportContext}>Load a published report to view refunds, fees and taxes, and net proceeds.</p>}
     {report && <>
       <p className={styles.reportContext}>Apple fiscal month {report.month}{report.period ? ` · ${report.period.start} – ${report.period.end}` : ''} · Retrieved {new Date(report.generatedAt).toLocaleString('en-US', { timeZone: 'UTC' })} UTC</p>
+      {report.rows.length > 0 && <div className={styles.netRevenueGrid} aria-label="Apple net revenue by settlement currency">
+        {netProceedsByCurrency(report.rows).map(total => <article className={styles.netRevenueCard} key={total.currency}>
+          <span>Net revenue · {total.currency}</span>
+          <strong>{money(total.netRevenue, total.currency)}</strong>
+          <p>Apple net proceeds after reported returns and deductions.</p>
+          <small>Fiscal month {report.month} · Settlement currency {total.currency}</small>
+        </article>)}
+      </div>}
       {report.rows.length ? <div className={styles.tableScroll} role="region" aria-label="Apple financial revenue" tabIndex={0}>
         <table className={styles.table}>
-          <thead><tr><th scope="col">Store / currencies</th><th scope="col">Settled gross</th><th scope="col">Refunds</th><th scope="col">Fees &amp; taxes</th><th scope="col">Net proceeds</th></tr></thead>
+          <thead><tr><th scope="col">Store / currencies</th><th scope="col">Settled gross</th><th scope="col">Refunds</th><th scope="col">Fees &amp; taxes</th><th scope="col">Net revenue / proceeds</th></tr></thead>
           <tbody>{report.rows.map(row => <tr key={`${row.customerCurrency}:${row.proceedsCurrency}`}>
             <th scope="row">Apple App Store<span className={styles.recordId}>Charged: {row.customerCurrency} · Proceeds: {row.proceedsCurrency}</span></th>
             <td>{money(row.gross, row.customerCurrency)}</td>
@@ -73,7 +83,7 @@ export default function AppleFinancialReport() {
           </tr>)}</tbody>
         </table>
       </div> : <p className={styles.empty}>Apple’s report contains no rows for the configured products in this fiscal month. Check product coverage if you expected sales.</p>}
-      <p className={styles.footnote}>Fees &amp; taxes = settled gross − refunds − net proceeds, only when the currencies match. Apple’s report does not separate commission from taxes. Net proceeds include returns and are not the bank payout. Monthly settled amounts may differ from purchase-date totals above.</p>
+      <p className={styles.footnote}>Fees &amp; taxes = settled gross − refunds − net proceeds, only when the currencies match. Apple’s report does not separate commission from taxes. Returns are already included in net proceeds and are not deducted a second time. Net proceeds are not the bank payout. Net-revenue cards sum only matching settlement currencies; no exchange-rate conversion is applied. Monthly settled amounts may differ from purchase-date totals above.</p>
       <details><summary>Products included in this report</summary><ul>{report.productIds.map(id => <li key={id}>{id}</li>)}</ul></details>
     </>}
   </div>;

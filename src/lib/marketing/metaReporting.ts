@@ -138,16 +138,17 @@ export async function fetchMetaReport(config: Configuration, range: DateRange, r
 // or raw user data in a database. Credential rotation changes the cache key.
 const cache = new Map<string, { expires: number; report: MetaReport }>();
 const pending = new Map<string, Promise<MetaReport>>();
-export async function getMetaReport(range: DateRange): Promise<MetaReport> {
+export async function getMetaReport(range: DateRange, refresh = false): Promise<MetaReport> {
   const config = metaReportingConfiguration();
   const key = createHash('sha256').update(JSON.stringify([config, range])).digest('hex');
   const cached = cache.get(key);
-  if (cached && cached.expires > Date.now()) return cached.report;
-  const ongoing = pending.get(key); if (ongoing) return ongoing;
+  if (!refresh && cached && cached.expires > Date.now()) return { ...cached.report, retrieval: { source: 'cache', servedAt: new Date().toISOString() } };
+  const ongoing = pending.get(key); if (ongoing) return ongoing.then(report => ({ ...report, retrieval: { source: 'meta' as const, servedAt: new Date().toISOString() } }));
   if (pending.size >= 10) throw new MetaReportingError('busy', 'Several Meta reports are loading. Please retry shortly.', 429);
   const work = fetchMetaReport(config, range).then(report => {
     if (cache.size >= 20) cache.delete(cache.keys().next().value!);
     cache.set(key, { expires: Date.now() + 120000, report }); return report;
   }).finally(() => pending.delete(key));
-  pending.set(key, work); return work;
+  pending.set(key, work);
+  return work.then(report => ({ ...report, retrieval: { source: 'meta' as const, servedAt: new Date().toISOString() } }));
 }

@@ -102,6 +102,8 @@ test('successful delivery is claimed once and never resent by the next worker', 
   const d = delivery();
   await d.pipeline.runAdvertisingWorker(); await d.pipeline.runAdvertisingWorker();
   assert.equal(d.calls.length, 1); assert.equal(d.row.state, 'sent');
+  assert.ok(d.row.metaAcceptedAt instanceof Date);
+  assert.ok(d.row.metaAcceptedAt.getTime() <= Date.now());
   const body = d.calls[0][1].body;
   assert.equal(body.get('anon_id'), 'XZ-anonymous');
   assert.equal(JSON.parse(body.get('custom_events'))[0]._valueToSum, 1.99);
@@ -114,6 +116,7 @@ test('timeout is quarantined and is not automatically replayed', async () => {
   const d = delivery({ network: 'timeout' });
   await d.pipeline.runAdvertisingWorker(); await d.pipeline.runAdvertisingWorker();
   assert.equal(d.calls.length, 1); assert.equal(d.row.state, 'uncertain');
+  assert.equal(d.row.metaAcceptedAt, undefined);
 });
 test('explicit Meta rejection is visible for review', async () => {
   const d = delivery({ network: 'rejected' }); await d.pipeline.runAdvertisingWorker();
@@ -179,4 +182,16 @@ test('adapter rejects missing consent, identity, free, sandbox and stale events 
     const result = await adapter.deliver(shared.verifiedPurchaseEvent({ ...payment, ...change }), ctx);
     assert.equal(result.state, 'excluded');
   }
+});
+
+test('Apple pricing follows the verified current transaction offer, never its amount', () => {
+  for (const offerType of [1, 2, 3, 4]) {
+    assert.equal(p.applePayment({ ...apple(), offerType }, 'app').pricing, 'promotional');
+  }
+  assert.equal(p.applePayment(apple(), 'app').pricing, 'full_price');
+  assert.equal(p.applePayment({ ...apple(), transactionReason: 'RENEWAL' }, 'app').pricing, 'full_price');
+  for (const patch of [{ offerType: 99 }, { offerType: null }, { offerType: '1' }, { offerIdentifier: 'offer' }, { offerDiscountType: 'PAY_AS_YOU_GO' }]) {
+    assert.equal(p.applePayment({ ...apple(), ...patch }, 'app').pricing, 'unknown');
+  }
+  assert.equal(p.googlePayment(google(), 'token', true).pricing, 'unknown');
 });

@@ -136,7 +136,7 @@ export async function runAdvertisingWorker(limit = 10) {
         advertisingAllowed: true, destinationAnonymousId: row.anonId,
       });
       if (result.state === 'sent') {
-        await AdPayment.updateOne({ _id: row._id }, { $set: { state: 'sent' }, $unset: { error: 1 } });
+        await AdPayment.updateOne({ _id: row._id }, { $set: { state: 'sent', metaAcceptedAt: new Date() }, $unset: { error: 1 } });
         sent++;
       } else {
         await AdPayment.updateOne({ _id: row._id }, { $set: result });

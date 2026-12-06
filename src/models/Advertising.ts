@@ -20,7 +20,9 @@ const payment = new Schema({
   platform: String, transactionId: String, originalId: { type: String, index: true },
   productId: String, plan: String, value: Number, currency: String, purchasedAt: Number,
   renewal: Boolean, production: Boolean,
+  pricing: { type: String, enum: ['promotional', 'full_price', 'unknown'], default: 'unknown' },
   state: { type: String, default: 'pending' }, error: String,
+  metaAcceptedAt: Date,
 }, { timestamps: true });
 payment.index({ state: 1, createdAt: 1 });
 export const AdConsent = mongoose.models.ad_consent || mongoose.model('ad_consent', consent);

@@ -107,3 +107,22 @@ test('footer count detects truncated transactions and unexpected trailing conten
 test('canonical and alias column collisions are rejected', () => {
   assert.throws(()=>finance.parseAppleFinance(report(row()).replace('Sale or Return','Sale or Return\tSales or Return'),'2026-11',['our.monthly']),/format/);
 });
+
+const { netProceedsByCurrency } = load('src/lib/marketing/financeSummary.ts');
+test('net revenue summary combines only settlement currencies and does not subtract refunds twice', () => {
+  const result = parse(row(), row({Quantity:'-1','Extended Partner Share':'-7.00','Sale or Return':'R','Customer Price':'-10.00'}));
+  assert.deepEqual(netProceedsByCurrency(result.rows),[{currency:'USD',netRevenue:7}]);
+  assert.deepEqual(netProceedsByCurrency([
+    {...result.rows[0],netRevenue:0.1},
+    {...result.rows[0],customerCurrency:'PHP',netRevenue:0.2,feesAndTaxes:null},
+    {...result.rows[0],customerCurrency:'EUR',proceedsCurrency:'EUR',netRevenue:-4},
+  ]),[{currency:'EUR',netRevenue:-4},{currency:'USD',netRevenue:0.3}]);
+});
+test('net revenue summary keeps empty reports empty and rejects unsafe amounts', () => {
+  assert.deepEqual(netProceedsByCurrency([]),[]);
+  for (const netRevenue of [NaN, Infinity, Number.MAX_VALUE]) {
+    assert.throws(()=>netProceedsByCurrency([{proceedsCurrency:'USD',netRevenue}]));
+  }
+  assert.throws(()=>netProceedsByCurrency([{proceedsCurrency:'invalid',netRevenue:1}]));
+  assert.throws(()=>netProceedsByCurrency([{proceedsCurrency:'USD',netRevenue:5e9},{proceedsCurrency:'USD',netRevenue:5e9}]));
+});

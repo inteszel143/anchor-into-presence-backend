@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import { connectDB } from '@/lib/db';
 import { User } from '@/models/User';
 import { AdPayment } from '@/models/Advertising';
-import { dateRangeError, type MarketingReport, type PaymentGroup } from '@/lib/marketing/report';
+import { dateRangeError, type MarketingReport, type PaymentGroup, type MetaDeliveryRow } from '@/lib/marketing/report';
 import { paymentReportPipeline, registrationFilter } from '@/lib/marketing/reportQueries';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,17 +34,25 @@ export async function GET(req: NextRequest) {
     const groups: PaymentGroup[] = (aggregate?.groups ?? []).map((row: Omit<PaymentGroup, 'gross'> & { gross: string | number }) => {
       const gross = Number(row.gross);
       if (!Number.isFinite(gross) || gross < 0) throw new Error('Invalid aggregate amount');
-      return { store: row.store, plan: row.plan, currency: row.currency, renewal: row.renewal, payments: row.payments, gross };
+      return { store: row.store, plan: row.plan, currency: row.currency, renewal: row.renewal, pricing: row.pricing === 'promotional' || row.pricing === 'full_price' ? row.pricing : 'unknown', payments: row.payments, gross };
     });
     const raw = aggregate?.summary?.[0];
     const report: MarketingReport = {
       range, timezone: 'UTC', generatedAt: new Date().toISOString(), verifiedRegistrations,
-      summary: { payments: raw?.payments ?? 0, payingAccounts: raw?.payingAccounts ?? 0,
+      summary: { payments: raw?.payments ?? 0, payingAccounts: raw?.payingAccounts ?? 0, renewingAccounts: raw?.renewingAccounts ?? 0,
         initialPayments: raw?.initialPayments ?? 0, renewalPayments: raw?.renewalPayments ?? 0,
         latestPaymentAt: raw?.latestPaymentAt ? new Date(raw.latestPaymentAt).toISOString() : null },
       groups, currencies: [...new Set(groups.map(row => row.currency))].sort(),
       measurementEnabled: process.env.AD_MEASUREMENT_ENABLED === 'true',
-      availability: { attribution: false, advertisingReports: false, pricingClassification: false, retention: false, financialAdjustments: false },
+      metaDelivery: {
+        enabled: process.env.META_DELIVERY_ENABLED === 'true',
+        configured: Boolean(/^\d+$/.test(process.env.META_APP_ID ?? '') && process.env.META_APP_ACCESS_TOKEN && /^v\d+\.0$/.test(process.env.META_GRAPH_VERSION ?? '')),
+        rows: (aggregate?.metaDelivery ?? []).map((row: MetaDeliveryRow) => ({
+          state: row.state, store: row.store, initial: row.initial, renewals: row.renewals, total: row.total,
+          latestAcceptedAt: row.latestAcceptedAt ? new Date(row.latestAcceptedAt).toISOString() : null,
+        })),
+      },
+      availability: { attribution: false, advertisingReports: false, pricingClassification: true, retention: false, financialAdjustments: false },
     };
     return reply(report);
   } catch { return reply({ error: 'Marketing data could not be loaded. Please retry. No estimated or sample results are shown.' }, 503); }

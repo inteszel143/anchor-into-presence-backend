@@ -29,7 +29,7 @@ financial report. Include retired products if historical revenue is wanted. This
 explicit allowlist prevents adding unrelated vendor products to this app’s totals.
 Do not use the numeric app ID as a substitute for subscription Product IDs.
 
-After deploying and restarting, open Marketing Analytics → Revenue by store → Apple
+After deploying and restarting, open Marketing Analytics → Net revenue after fees and refunds → Apple
 financial report, select a published Apple fiscal month and click Load financial
 report. Confirm the fiscal dates, products, currencies and amounts against the
 original Apple report before relying on the totals. No new cron job is required:
@@ -48,7 +48,10 @@ never fabricated zero totals. Download and decompression are capped at 20 MiB.
 - Net proceeds: signed Extended Partner Share, including returns.
 - Fees & taxes: gross minus refunds minus net proceeds, calculated only for rows
   sharing the same customer and proceeds currency. This is a **combined deduction**,
-  not commission alone. Currency pairs are never converted or added together.
+  not commission alone. The detail table preserves currency pairs. Net-revenue summary cards combine
+  only net proceeds with the same settlement currency, including proceeds from
+  different customer currencies. No currency conversion is performed. Returns are
+  already included in net proceeds and are not deducted again.
 - Arithmetic uses integer millionths with safe-integer checks before formatting.
 - Report periods are fiscal/settlement periods, not the dashboard’s UTC purchase
   date filter. Initial/renewal classification is not present in this financial
@@ -64,3 +67,10 @@ References:
 - https://developer.apple.com/documentation/appstoreconnectapi/get-v1-financereports
 - https://developer.apple.com/help/app-store-connect/reference/reporting/financial-report-fields/
 - https://developer.apple.com/help/app-store-connect/reference/reporting/financial-report-regions-and-currencies/
+
+## Net-revenue display update
+
+The dedicated net-revenue section and per-settlement-currency summary cards are
+implemented locally, not deployed. No new fee estimates or percentage assumptions
+are used. Negative net proceeds remain visible, and missing reports are never
+shown as zero revenue. Google continues to show its unconnected setup state.

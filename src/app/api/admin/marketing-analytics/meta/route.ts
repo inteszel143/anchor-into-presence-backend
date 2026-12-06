@@ -16,7 +16,9 @@ export async function GET(req: NextRequest) {
   const range = { start: req.nextUrl.searchParams.get('start') ?? '', end: req.nextUrl.searchParams.get('end') ?? '' };
   const error = dateRangeError(range);
   if (error) return reply({ error }, 400);
-  try { return reply(await getMetaReport(range)); }
+  const refresh = req.nextUrl.searchParams.get('refresh');
+  if (refresh !== null && refresh !== 'true' && refresh !== 'false') return reply({ error: 'Refresh must be true or false.' }, 400);
+  try { return reply(await getMetaReport(range, refresh === 'true')); }
   catch (error) {
     if (error instanceof MetaReportingError) return reply({ error: error.message, code: error.code }, error.status);
     return reply({ error: 'Meta reports could not be loaded. Please retry.', code: 'report_error' }, 503);

@@ -4,10 +4,10 @@ const fs=require('node:fs');
 const ts=require('typescript');
 const jwt=require('jsonwebtoken');
 const {NextRequest}=require('next/server');
-function load(file,mocks={},env={}){
+function load(file,mocks={},env={},fetcher=globalThis.fetch){
  const module={exports:{}};
  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;
- new Function('require','module','exports','process',code)(name=>mocks[name]??require(name),module,module.exports,{env});return module.exports;
+ new Function('require','module','exports','process','fetch',code)(name=>mocks[name]??require(name),module,module.exports,{env},fetcher);return module.exports;
 }
 const connector=load('src/lib/marketing/metaReporting.ts');
 const metrics=load('src/lib/marketing/metaReport.ts');
@@ -93,4 +93,46 @@ test('API errors never expose secret-bearing exceptions or fake zero metrics',as
   const res=await route(async()=>{throw error}).GET(req());const data=await res.json();
   assert.ok(res.status>=500);assert.equal(data.rows,undefined);assert.equal(JSON.stringify(data).includes(config.token),false);
  }
+});
+
+test('campaign efficiency uses weighted totals and preserves missing and zero metrics', () => {
+ const first = {spend:10,impressions:100,clicks:10,installs:2,purchases:1,purchaseValue:20};
+ const second = {spend:90,impressions:900,clicks:20,installs:8,purchases:4,purchaseValue:180};
+ const total = metrics.metaTotals([first,second]);
+ assert.deepEqual(metrics.metaEfficiency(total),{ctr:3,cpc:100/30,cpm:100,cpi:10,costPerPurchase:20});
+ assert.equal(metrics.metaRoas(total),2);
+ assert.equal(metrics.metaEfficiency({...first,spend:0}).cpc,0);
+ assert.equal(metrics.metaEfficiency({...first,clicks:0}).ctr,0);
+ assert.equal(metrics.metaEfficiency({...first,clicks:0}).cpc,null);
+ assert.equal(metrics.metaEfficiency({...first,impressions:0}).cpm,null);
+ assert.equal(metrics.metaEfficiency({...first,installs:null}).cpi,null);
+ assert.equal(metrics.metaEfficiency({...first,purchases:0}).costPerPurchase,null);
+ assert.deepEqual(metrics.metaEfficiency(metrics.metaTotals([])),{ctr:null,cpc:null,cpm:null,cpi:null,costPerPurchase:null});
+ const incomplete = metrics.metaTotals([first,{...second,clicks:null}]);
+ assert.equal(metrics.metaEfficiency(incomplete).ctr,null);
+ assert.equal(metrics.metaEfficiency(incomplete).cpc,null);
+});
+
+test('retrieval labels cached reports and explicit refresh bypasses cache with concurrent deduplication',async()=>{
+ const f=fixture();
+ const service=load('src/lib/marketing/metaReporting.ts',{}, {META_ADS_ACCESS_TOKEN:config.token,META_AD_ACCOUNT_ID:'123',META_APP_ID:'456'},f.request);
+ const initial=await service.getMetaReport(range);
+ assert.equal(initial.retrieval.source,'meta');
+ assert.equal(f.calls.length,3);
+ const cached=await service.getMetaReport(range);
+ assert.equal(cached.retrieval.source,'cache');
+ assert.equal(cached.fetchedAt,initial.fetchedAt);
+ assert.equal(f.calls.length,3);
+ const refreshed=await Promise.all([service.getMetaReport(range,true),service.getMetaReport(range,true)]);
+ assert.equal(f.calls.length,6);
+ assert.ok(refreshed.every(report=>report.retrieval.source==='meta'));
+ assert.equal(JSON.stringify(refreshed).includes(config.token),false);
+});
+test('explicit Meta refresh is validated and forwarded only for authenticated requests',async()=>{
+ let seen=[];
+ const r=route(async(...args)=>{seen.push(args);return {};});
+ assert.equal((await r.GET(req('admin','start=2026-11-01&end=2026-11-30&refresh=invalid'))).status,400);
+ assert.equal(seen.length,0);
+ assert.equal((await r.GET(req('admin','start=2026-11-01&end=2026-11-30&refresh=true'))).status,200);
+ assert.equal(seen[0][1],true);
 });

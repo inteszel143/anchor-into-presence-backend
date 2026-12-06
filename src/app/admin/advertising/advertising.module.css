@@ -139,3 +139,23 @@
 .financeEmptyActions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px 20px; }
 .financeEmptyActions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--admin-text); font-size: 13px; text-underline-offset: 4px; }
 .financeEmptyActions a:focus-visible { outline: 3px solid var(--admin-accent, #92967d); outline-offset: 3px; }
+
+.performanceGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 20px 0 28px; }
+.performanceGrid > div { padding: 16px; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-surface); min-width: 0; }
+.performanceGrid dt { color: var(--admin-muted); font-size: 12px; font-weight: 400; line-height: 1.5; }
+.performanceGrid dd { margin: 8px 0 0; color: var(--admin-text); font-size: 22px; font-weight: 600; overflow-wrap: anywhere; }
+@container (max-width: 900px) { .performanceGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 340px) { .performanceGrid { grid-template-columns: 1fr; } }
+
+.pricingHeading { margin: 28px 0 12px; font-size: 16px; font-weight: 600; }
+
+.netRevenueGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin: 20px 0; }
+.netRevenueCard { padding: 22px; border: 1px solid var(--admin-border); background: var(--admin-highlight); border-radius: 12px; min-width: 0; }
+.netRevenueCard > span { color: var(--admin-muted); font-size: 12px; font-weight: 600; }
+.netRevenueCard > strong { display: block; font-size: clamp(24px, 3vw, 34px); color: var(--admin-text); margin: 12px 0; overflow-wrap: anywhere; }
+.netRevenueCard p, .netRevenueCard small { color: var(--admin-muted); font-size: 12px; line-height: 1.6; }
+.netRevenueCard p { margin: 0 0 8px; }
+
+.metaCoverage { margin: 20px 0; padding: 16px; border: 1px solid var(--admin-border); border-radius: 10px; color: var(--admin-muted); font-size: 12px; line-height: 1.7; }
+.metaCoverage summary { cursor: pointer; color: var(--admin-text); font-weight: 600; }
+.metaCoverage p { margin: 10px 0 0; overflow-wrap: anywhere; }

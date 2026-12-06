@@ -15,7 +15,9 @@ client bundles, URLs, logs or source control:
 - `META_ADS_GRAPH_VERSION`: reporting Graph version, defaults to `v27.0`.
 
 No new Mongo collection, scheduler or migration is required for this first version.
-Reports load on page entry, Apply dates, presets and Refresh. A bounded in-process
+Reports load on page entry, Apply dates, presets and Refresh. Explicit Refresh
+and Retrieve latest Meta data requests bypass the successful-report cache while
+coalescing identical in-flight requests. A bounded in-process
 cache reuses successful reports for up to two minutes and coalesces identical
 concurrent requests. The fetched timestamp remains unchanged on cache hits. Token
 rotation changes the hashed cache key. Errors are not cached. This is not a durable
@@ -23,7 +25,7 @@ historical importer; refresh after expiry retrieves Meta's latest revised figure
 
 ## Data path and scope
 
-`GET /api/admin/marketing-analytics/meta?start=YYYY-MM-DD&end=YYYY-MM-DD`
+`GET /api/admin/marketing-analytics/meta?start=YYYY-MM-DD&end=YYYY-MM-DD[&refresh=true]`
 requires an admin session and validates inclusive ranges of at most 366 days.
 Responses are private/no-store. This route is independent of the Mongo-backed
 registration/payment endpoint and returns no token or raw Meta error payload.
@@ -81,3 +83,13 @@ References:
 - https://developers.facebook.com/docs/marketing-api/insights/
 - https://developers.facebook.com/docs/marketing-api/insights/breakdowns/
 - https://developers.facebook.com/docs/marketing-api/insights/best-practices/
+
+## Retrieval visibility update
+
+Implemented locally, not deployed: connected/loading/error indicators, cache versus
+fresh-fetch labeling, explicit fresh retrieval, account/app identifiers and ad-set
+coverage disclosure. Responses include retrieval source and served time; fetchedAt
+continues to represent the upstream report fetch, including on cache hits. No new
+Meta permissions, event delivery, scheduled import or advertising campaign changes
+are enabled by this update. Live connection and non-empty data have not been
+revalidated during this update.

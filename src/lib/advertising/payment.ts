@@ -7,6 +7,7 @@ export type Payment = {
   key: string; platform: 'ios' | 'android'; transactionId: string; originalId: string;
   productId: string; plan: string; value: number; currency: string; purchasedAt: number;
   renewal: boolean; production: boolean;
+  pricing?: 'promotional' | 'full_price' | 'unknown';
 };
 export function paymentKey(platform: string, id: string) {
   return createHash('sha256').update(`${platform}:${id}`).digest('hex');
@@ -27,7 +28,11 @@ export function applePayment(t: Record<string, any>, bundleId: string): Payment 
   return finish({ key: paymentKey('ios', t.transactionId), platform: 'ios', transactionId: t.transactionId,
     originalId: t.originalTransactionId, productId: t.productId, plan: subscriptionPlan(t.productId) ?? '',
     value: t.price / 1000, currency: t.currency, purchasedAt: t.purchaseDate,
-    renewal: t.transactionReason === 'RENEWAL', production: t.environment === 'Production' });
+    renewal: t.transactionReason === 'RENEWAL', production: t.environment === 'Production',
+    // Classify this verified transaction, not the subscriber's original offer.
+    pricing: [1, 2, 3, 4].includes(t.offerType) ? 'promotional'
+      : t.offerType === undefined && t.offerIdentifier === undefined && t.offerDiscountType === undefined && t.offerPeriod === undefined
+        ? 'full_price' : 'unknown' });
 }
 // Order total is the charged amount; subscription recurringPrice is NOT used.
 export function googlePayment(o: Record<string, any>, token: string, production: boolean): Payment {
@@ -41,7 +46,7 @@ export function googlePayment(o: Record<string, any>, token: string, production:
     originalId: paymentKey('android-token', token), productId: item.productId,
     plan: subscriptionPlan(item.productId) ?? '', value: Number(units) + nanos / 1e9,
     currency: o.total.currencyCode, purchasedAt: Date.parse(o.createTime),
-    renewal: /\.\.\d+$/.test(o.orderId), production });
+    renewal: /\.\.\d+$/.test(o.orderId), production, pricing: 'unknown' });
 }
 export function metaEvent(p: Payment) {
   // Compatibility entry point for existing callers; mapping belongs to the adapter.

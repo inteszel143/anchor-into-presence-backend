@@ -15,6 +15,63 @@ production data, launching campaigns, or deployment.
 
 ## Current architecture
 
+- Meta purchase delivery visibility is implemented locally, not deployed: outcomes
+  aggregate by store for the selected purchase dates, with initial/renewal accepted
+  counts and safe configuration flags. Future successful worker acknowledgements
+  persist metaAcceptedAt only after HTTP success and response success:true. Legacy
+  sent rows retain unknown acceptance timestamps. API acknowledgement is not proof
+  of attribution or Events Manager reconciliation. No event replay is added.
+- Read-only AWS check on 2026-12-06 (Asia/Manila): loading the release environment
+  reported AD_MEASUREMENT_ENABLED=true, META_DELIVERY_ENABLED=false, and incomplete
+  delivery credentials. The production payment collection returned no eligible
+  owner-linked positive production monthly/yearly payments across all dates.
+  Therefore successful backend purchase receipt by Meta is not verified. This
+  inspected release configuration and database, not the running process environment
+  or mobile SDK events. No configuration was changed and no events were sent.
+
+- Meta report retrieval now exposes connection/loading/failure status, source and
+  coverage metadata, and explicit cache-bypassing refresh with in-flight request
+  deduplication. These local changes do not activate event delivery or campaigns;
+  live connectivity was not revalidated in this update.
+
+- Net revenue now has a dedicated financial-report section and Apple summary cards
+  grouped by proceeds currency. Reported returns are already reflected in net
+  proceeds; no second refund deduction or assumed commission is applied. The
+  detail table retains gross, refunds, combined fees/taxes (same-currency only),
+  and net proceeds. Google financial reporting remains unconnected. This display
+  enhancement is local and not deployed.
+
+- Renewal reporting now includes distinct accounts with a recorded renewal and
+  successful paid renewal counts/gross by plan and store for the chosen UTC dates.
+  A separate on-demand, admin-only production Apple status snapshot aggregates
+  active, grace, billing retry, expired, revoked, and auto-renew settings by plan.
+  It excludes test/deleting/missing owners and incomplete/conflicting accounts;
+  only aggregate data is returned. Snapshot dates are independent of report dates.
+  Periods ending within 30 days are not guaranteed future renewals. Google current
+  status and historical retention/churn/renewal success rates remain unsupported;
+  full lifecycle history and eligible-renewal denominators are still required.
+  These changes are local and have not been deployed or checked against live Apple
+  data. The existing Apple lookup is limited to 2,000 stored purchase records.
+  Status definitions: https://developer.apple.com/documentation/appstoreserverapi/status
+
+- Subscription pricing breakdowns are implemented locally, not deployed. Monthly
+  and annual paid transactions split into promotional, full_price and unknown
+  groups, with initial/renewal counts and gross revenue per currency. Newly
+  inserted Apple payments classify verified transaction offer types 1–4 as
+  promotional; no offer fields means full_price (no offer, not a comparison with
+  current catalog price). Unexpected offer metadata stays unknown. Historical
+  records are not backfilled; Google order pricing stays unknown pending verified
+  offer-phase evidence. Free trials and complimentary access remain excluded from
+  paid-payment totals. Pricing fields are not added to advertising payloads.
+  Reference: [Apple transaction offer fields](https://developer.apple.com/documentation/appstoreservernotifications/jwstransactiondecodedpayload).
+
+- Individual Meta campaign/ad performance enhancements are implemented locally:
+  search by campaign/ad name or ID, selected-item summaries, and CTR, CPC, CPM,
+  cost per attributed install/purchase, and ROAS. Rates use summed metrics; missing
+  data and zero denominators remain unavailable. Existing platform filters and
+  campaign-to-ad placement breakdowns are retained. These enhancements have not
+  been deployed or verified against live campaign data.
+
 - Mobile: Flutter/Dart, BLoC and Provider; not React Native or Expo.
 - Backend/admin: TypeScript Next.js App Router, React admin, MongoDB/Mongoose.
 - Repository dependencies request Next 16; the earlier production deployment used
@@ -33,6 +90,10 @@ production data, launching campaigns, or deployment.
   yearly access is separate and is not proof of a store redemption.
 - Marketing Analytics at `/admin/advertising` now reads the authenticated,
   no-store `/api/admin/marketing-analytics` endpoint. Fictional reports were removed.
+  Reporting-period presets include today, yesterday, last 7/30/90 days, this week
+  (Monday start), this/last month, this/last quarter, and this/last year, plus custom
+  start/end dates. Current periods end today; all dates use UTC. These expanded
+  presets are implemented locally; production deployment is not yet verified.
   UTC date ranges (maximum 366 days) filter currently verified account creation
   dates and production AdPayment purchase dates. Test/deleting/missing owners,
   sandbox and free payments are excluded. Payment delivery state does not filter
@@ -40,7 +101,7 @@ production data, launching campaigns, or deployment.
   gross revenue is grouped by store, plan and currency, never combined across currencies.
   This ledger depends on payment ingestion and is not a complete financial archive:
   deletion removes records, older payments may be absent and refunds are not deducted.
-  User-level attribution, subscriber CAC, promotional/full-price classification,
+  User-level attribution, subscriber CAC and
   retention remain unavailable. Purchase-ledger totals exclude financial adjustments. DB failures
   show an error, not zero or sample totals. Local implementation is not deployed.
 - Apple financial reporting now has a separate admin-only connector and fiscal-month
