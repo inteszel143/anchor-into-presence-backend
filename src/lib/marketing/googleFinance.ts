@@ -104,10 +104,10 @@ async function bounded(response: Response, limit: number) {
 }
 export async function getGoogleFinance(month: string, request: typeof fetch = fetch, env: NodeJS.ProcessEnv = process.env): Promise<GoogleFinanceReport> {
   const period = googleFinanceMonth(month);
-  const bucket = (env.GOOGLE_PLAY_FINANCE_BUCKET ?? '').replace(/^gs:\/\//, '').replace(/\/$/, '');
+  const bucket = (env.GOOGLE_PLAY_FINANCE_BUCKET ?? '').trim().replace(/^gs:\/\//, '').replace(/\/(?:earnings\/?)?$/, '');
   const keyPath = env.GOOGLE_PLAY_FINANCE_SERVICE_ACCOUNT_PATH || env.GOOGLE_PLAY_SERVICE_ACCOUNT_PATH;
   const packageName = env.GOOGLE_PLAY_PACKAGE_NAME ?? '';
-  if (!/^pubsite_prod_rev_[a-zA-Z0-9_-]+$/.test(bucket) || !keyPath || !/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(packageName)) throw new GoogleFinanceError('Configure the Google Play earnings bucket, package name and service account on the server.', 503, 'not_configured');
+  if (!/^pubsite_prod_(?:rev_)?[a-zA-Z0-9_-]+$/.test(bucket) || !keyPath || !/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(packageName)) throw new GoogleFinanceError('Configure the Google Play earnings bucket, package name and service account on the server.', 503, 'not_configured');
   const signal = AbortSignal.timeout(45000);
   let assertion: string;
   try {

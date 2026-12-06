@@ -58,7 +58,7 @@ async function setup(run) {
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'google-finance-test-'));
  const keyPath=path.join(dir,'key.json');
  fs.writeFileSync(keyPath,JSON.stringify({type:'service_account',client_email:'test@example.invalid',private_key:key}),{mode:0o600});
- try {await run({GOOGLE_PLAY_FINANCE_BUCKET:'gs://pubsite_prod_rev_123/',GOOGLE_PLAY_PACKAGE_NAME:'com.anchor.app',GOOGLE_PLAY_FINANCE_SERVICE_ACCOUNT_PATH:keyPath});}
+ try {await run({GOOGLE_PLAY_FINANCE_BUCKET:'gs://pubsite_prod_123/earnings/',GOOGLE_PLAY_PACKAGE_NAME:'com.anchor.app',GOOGLE_PLAY_FINANCE_SERVICE_ACCOUNT_PATH:keyPath});}
  finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
 test('connector uses read-only scoped auth, fixed storage host, encoded object names and all files',async()=>setup(async env=>{

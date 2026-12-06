@@ -15,6 +15,13 @@ production data, launching campaigns, or deployment.
 
 ## Current architecture
 
+- Google Play financial reporting is now implemented locally via read-only private
+  earnings-bucket access, app-scoped CSV parsing, signed fee/refund/tax/adjustment
+  reconciliation, and per-merchant-currency net earnings. The report card calls an
+  admin-only endpoint and distinguishes setup, missing-report and failure states.
+  Live access remains unconfigured: the user will provide the bucket URI later.
+  See [Google financial setup](google-financial-reporting.md). Not deployed.
+
 - Meta purchase delivery visibility is implemented locally, not deployed: outcomes
   aggregate by store for the selected purchase dates, with initial/renewal accepted
   counts and safe configuration flags. Future successful worker acknowledgements
