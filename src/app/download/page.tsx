@@ -28,7 +28,7 @@ export default function DownloadPage() {
           <p className={styles.intro}>Come back to your breath, find your steadiness, and make a little space for yourself. Your daily practice starts here.</p>
           <div className={styles.downloads} id="begin" aria-label="Download the app">
             <a className={styles.store} href="https://apps.apple.com/app/id6751270555" aria-label="Download Anchor Into Presence on the App Store">
-              <Image src="/assets/images/download-apple-icon.svg" alt="" width={28} height={32} />
+              <Image src="/assets/images/apple-icon.svg" alt="" width={28} height={32} />
               <span><small>Download on the</small><strong>App Store</strong></span><ArrowRight size={19} aria-hidden="true" />
             </a>
             <a className={styles.store} href="https://play.google.com/store/apps/details?id=com.mediation.mindfullyevolve.mindfully_evolve_app" aria-label="Get Anchor Into Presence on Google Play">

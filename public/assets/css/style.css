@@ -35,6 +35,11 @@ body {
   background: var(--bg-clr);
 }
 
+html:has([data-download-page]),
+body:has([data-download-page]) {
+  background-color: #FAF9F5;
+}
+
 ::selection {
   background-color: var(--primary-clr);
   color: var(--bs-white);
