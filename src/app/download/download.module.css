@@ -1,10 +1,11 @@
-.page { min-height: 100svh; background: #faf9f5; color: #30382c; font-family: 'Inter', sans-serif; }
+:global(html:has([data-download-page])), :global(body:has([data-download-page])) { background-color: #FAF9F5; }
+.page { box-sizing: border-box; min-height: 100svh; padding-top: 24px; background: #faf9f5; color: #30382c; font-family: 'Inter', sans-serif; }
 .page *, .page *::before, .page *::after { box-sizing: border-box; }
 .page a { color: inherit; text-decoration: none; }
 .page a:focus-visible { outline: 3px solid #637448; outline-offset: 6px; }
 .skip { position: absolute; top: -100px; left: 20px; z-index: 10; padding: 12px; background: white; }
 .skip:focus { top: 12px; }
-.header { max-width: 1280px; margin: auto; padding: 30px 48px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.header { max-width: 1280px; margin: auto; padding: 30px 48px; border-radius: 28px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: inline-flex; gap: 12px; align-items: center; font-size: 15px; font-weight: 600; line-height: 1.35; }
 .brand img { border-radius: 50%; }
 .brand span span { display: block; }
@@ -29,7 +30,7 @@
 .orbit::after { content: ''; position: absolute; inset: 22px; border: 1px solid #c5ceaf; border-radius: 50%; }
 .artLabel { position: absolute; top: 67px; left: 0; right: 0; text-align: center; color: #586648; font-size: 9px; letter-spacing: 2px; z-index: 2; }
 .art .heroImage { object-fit: contain; object-position: center bottom; padding-top: 58px; }
-.artNote { position: absolute; left: -20px; bottom: 30px; display: flex; align-items: center; gap: 12px; background: #fffdf8; padding: 16px 22px; border: 1px solid #e2e5d9; border-radius: 18px; box-shadow: 0 8px 30px #30382c08; z-index: 2; }
+.artNote { position: absolute; left: -20px; bottom: 30px; display: flex; align-items: center; gap: 12px; background: #fffdf8; padding: 16px 22px; border: 1px solid #e2e5d9; border-radius: 18px; box-shadow: 0 8px 30px #30382c08; z-index: 2; animation: noteBounce 2.8s ease-in-out infinite; }
 .artNote span { font-size: 12px; line-height: 1.65; color: #606853; }
 .artNote strong { font-weight: 500; color: #30382c; }
 .rituals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; border-top: 1px solid #e0e3d7; border-bottom: 1px solid #e0e3d7; padding: 30px 0; }
@@ -41,7 +42,8 @@
 .footer nav { display: flex; flex-wrap: wrap; gap: 24px; }
 .footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .footer a:hover, .support:hover { text-decoration: underline; text-underline-offset: 4px; }
+@keyframes noteBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @media (max-width: 1050px) { .header, .footer { padding-left: 28px; padding-right: 28px; } .main { padding-left: 28px; padding-right: 28px; } .hero { gap: 28px; } .art { height: 490px; } }
 @media (max-width: 800px) { .hero { grid-template-columns: 1fr; padding: 16px 0 36px; gap: 38px; } .copy { text-align: center; } .intro, .membership { margin-left: auto; margin-right: auto; } .downloads, .devices { justify-content: center; } .copy h1 { font-size: clamp(40px, 7vw, 58px); letter-spacing: -1.7px; } .art { width: min(100%, 440px); height: 420px; margin: auto; } .artNote { left: 12px; bottom: 16px; } .rituals { grid-template-columns: 1fr; gap: 24px; padding: 28px 16px; } .footer { flex-direction: column; text-align: center; gap: 8px; } }
 @media (max-width: 420px) { .header { padding: 20px; gap: 12px; } .brand { font-size: 12px; gap: 8px; } .brand img { width: 40px; height: 40px; } .support { font-size: 10px; gap: 5px; } .main { padding: 14px 20px 0; } .eyebrow { font-size: 8px; letter-spacing: 1.2px; } .downloads { flex-direction: column; align-items: stretch; } .downloads .store { flex: auto; max-width: none; min-height: 70px; } .copy h1 { font-size: 40px; } .art { height: 340px; } .artLabel { top: 44px; font-size: 8px; } .art .heroImage { padding-top: 36px; } .intro { font-size: 14px; } }
-@media (prefers-reduced-motion: reduce) { .store { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .store { transition: none; } .artNote { animation: none; } }

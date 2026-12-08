@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function DownloadPage() {
-  return <div className={styles.page}>
+  return <div className={styles.page} data-download-page>
     <a className={styles.skip} href="#begin">Skip to downloads</a>
     <header className={styles.header}>
       <Link className={styles.brand} href="/" aria-label="Anchor Into Presence home">
@@ -28,11 +28,16 @@ export default function DownloadPage() {
           <p className={styles.intro}>Come back to your breath, find your steadiness, and make a little space for yourself. Your daily practice starts here.</p>
           <div className={styles.downloads} id="begin" aria-label="Download the app">
             <a className={styles.store} href="https://apps.apple.com/app/id6751270555" aria-label="Download Anchor Into Presence on the App Store">
-              <Image src="/assets/images/apple-icon.svg" alt="" width={28} height={32} />
+              <Image src="/assets/images/download-apple-icon.svg" alt="" width={28} height={32} />
               <span><small>Download on the</small><strong>App Store</strong></span><ArrowRight size={19} aria-hidden="true" />
             </a>
             <a className={styles.store} href="https://play.google.com/store/apps/details?id=com.mediation.mindfullyevolve.mindfully_evolve_app" aria-label="Get Anchor Into Presence on Google Play">
-              <svg width="28" height="32" viewBox="0 0 28 32" fill="none" aria-hidden="true"><path d="M3 3L25 16L3 29V3Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><path d="M3 3L17 20.7M3 29L17 11.3" stroke="currentColor" strokeWidth="1.4" /></svg>
+              <svg width="28" height="32" viewBox="0 0 28 32" fill="none" aria-hidden="true">
+                <path d="M3 2.2 15.5 16 3 29.8c-.7-.4-1-1.1-1-2V4.2c0-.9.3-1.6 1-2Z" fill="#4285F4" />
+                <path d="M3 2.2 20.1 12l-4.6 4L3 2.2Z" fill="#34A853" />
+                <path d="M3 29.8 15.5 16l4.6 4L3 29.8Z" fill="#EA4335" />
+                <path d="m15.5 16 4.6-4 5.1 3c1.1.6 1.1 1.4 0 2l-5.1 3-4.6-4Z" fill="#FBBC05" />
+              </svg>
               <span><small>Get it on</small><strong>Google Play</strong></span><ArrowRight size={19} aria-hidden="true" />
             </a>
           </div>
