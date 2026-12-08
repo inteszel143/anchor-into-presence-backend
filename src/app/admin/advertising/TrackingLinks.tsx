@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { buildMarketingLink, marketingChannels, type LinkInput, type MarketingChannel, type SavedMarketingLink } from '@/lib/marketing/links';
 import styles from './advertising.module.css';
+import { appDownloadUrl } from '@/lib/marketing/download';
 
 const initial: LinkInput = {
-  name: '', destination: 'https://admin.anchorintopresence.com/#begin', channel: 'email',
+  name: '', destination: appDownloadUrl, channel: 'email',
   source: 'newsletter', campaign: '', content: '',
 };
 type LinkList = { items: SavedMarketingLink[]; total: number; pages: number };

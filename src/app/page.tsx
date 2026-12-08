@@ -6,6 +6,8 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, Check, Flower2, Heart, Leaf, Sparkles, Smartphone, Sun, Wind } from "lucide-react";
 import BreathingMoment from "./BreathingMoment";
 import styles from "./landing.module.css";
+import { redirect } from "next/navigation";
+import { campaignDownloadRedirect, type CampaignSearchParams } from "@/lib/marketing/download";
 
 const benefits = [
   { icon: Wind, title: "A little space to breathe", description: "Explore guided practices and make room for a quieter moment in your day." },
@@ -49,7 +51,9 @@ const questions = [
   ["How do I manage my subscription?", "You can manage or cancel your subscription through the App Store or Google Play account used to subscribe. For help with your account, visit our support page."],
 ];
 
-export default function LandingPage() {
+export default async function LandingPage({ searchParams }: { searchParams: Promise<CampaignSearchParams> }) {
+  const downloadDestination = campaignDownloadRedirect(await searchParams);
+  if (downloadDestination) redirect(downloadDestination);
   return (
     <ScrollReveal className={styles.page}>
       <a href="#main" className={styles.skip}>Skip to content</a>

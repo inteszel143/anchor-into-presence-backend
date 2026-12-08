@@ -13,7 +13,43 @@ function load(file, mocks = {}, env = {}) {
   return module.exports;
 }
 const links = load('src/lib/marketing/links.ts');
+const download = load('src/lib/marketing/download.ts');
+const adminPage = load('src/app/admin/page.tsx', {
+  'next/navigation': { redirect: destination => { throw new Error(`redirect:${destination}`); } },
+  '@/lib/marketing/download': download,
+}).default;
 const input = { name: 'January newsletter', destination: 'https://example.com/app?lang=en&utm_source=old&utm_term=old#download', channel: 'email', source: 'Newsletter', campaign: 'January 2027 Newsletter', content: 'App Button' };
+
+test('new campaign links use the public download destination', () => {
+  const result = links.buildMarketingLink({ ...input, destination: download.appDownloadUrl });
+  const url = new URL(result.url);
+  assert.equal(url.pathname, '/download');
+  assert.equal(url.searchParams.get('utm_campaign'), 'january_2027_newsletter');
+});
+
+test('legacy campaign redirects preserve tags and repeated parameters without permitting an external destination', () => {
+  const result = download.campaignDownloadRedirect({ utm_campaign: 'promotion_ambassador', utm_source: 'ambassador', utm_medium: 'ambassador', tag: ['first', 'second'], next: 'https://example.com' });
+  const url = new URL(result, 'https://admin.anchorintopresence.com');
+  assert.equal(url.pathname, '/download');
+  assert.equal(url.hostname, 'admin.anchorintopresence.com');
+  assert.equal(url.searchParams.get('utm_campaign'), 'promotion_ambassador');
+  assert.deepEqual(url.searchParams.getAll('tag'), ['first', 'second']);
+  assert.equal(url.hash, '#begin');
+  assert.equal(download.campaignDownloadRedirect({}), null);
+  assert.equal(download.campaignDownloadRedirect({ utm_campaign: '  ' }), null);
+  assert.equal(download.campaignDownloadRedirect({ utm_source: 'newsletter' }), null);
+});
+
+test('admin index routes visitors to the app download page and retains campaign tags', async () => {
+  await assert.rejects(
+    adminPage({ searchParams: Promise.resolve({ utm_campaign: 'promotion_ambassador', utm_source: 'ambassador' }) }),
+    { message: 'redirect:/download?utm_campaign=promotion_ambassador&utm_source=ambassador#begin' },
+  );
+  await assert.rejects(
+    adminPage({ searchParams: Promise.resolve({}) }),
+    { message: 'redirect:/download' },
+  );
+});
 
 test('newsletter links normalize tags and preserve the destination query and fragment', () => {
   const result = links.buildMarketingLink(input);

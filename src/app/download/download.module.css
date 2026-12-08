@@ -1,0 +1,47 @@
+.page { min-height: 100svh; background: #faf9f5; color: #30382c; font-family: 'Inter', sans-serif; }
+.page *, .page *::before, .page *::after { box-sizing: border-box; }
+.page a { color: inherit; text-decoration: none; }
+.page a:focus-visible { outline: 3px solid #637448; outline-offset: 6px; }
+.skip { position: absolute; top: -100px; left: 20px; z-index: 10; padding: 12px; background: white; }
+.skip:focus { top: 12px; }
+.header { max-width: 1280px; margin: auto; padding: 30px 48px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.brand { display: inline-flex; gap: 12px; align-items: center; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.brand img { border-radius: 50%; }
+.brand span span { display: block; }
+.support { display: flex; align-items: center; gap: 10px; font-size: 12px; min-height: 44px; }
+.main { max-width: 1280px; margin: auto; padding: 20px 48px 0; }
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 40px; padding: 32px 0 60px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 9px; font-size: 10px; letter-spacing: 1.8px; font-weight: 600; color: #586648; }
+.eyebrow > span { width: 6px; height: 6px; background: #7e9062; border-radius: 50%; }
+.copy h1 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(43px, 4.7vw, 66px); line-height: 1.13; letter-spacing: -2.3px; margin: 24px 0; color: #30382c; }
+.copy h1 em { font-weight: 400; color: #697b51; }
+.intro { max-width: 435px; color: #64685e; font-size: 15px; line-height: 1.85; margin: 0; }
+.downloads { display: flex; flex-wrap: wrap; gap: 12px; margin: 30px 0 18px; }
+.downloads .store { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 1px solid #d1d7c6; border-radius: 14px; background: #fff; min-height: 76px; flex: 1 1 205px; max-width: 245px; transition: background .18s, border-color .18s; }
+.store:hover { background: #edf0e5; border-color: #7e9062; }
+.store > span { flex: 1; }
+.store small { display: block; font-size: 10px; line-height: 1.4; color: #5e6656; }
+.store strong { display: block; font-size: 19px; line-height: 1.4; font-weight: 600; white-space: nowrap; }
+.devices { display: flex; align-items: center; gap: 7px; color: #59624f; font-size: 11px; margin: 0; }
+.membership { max-width: 440px; margin: 22px 0 0; color: #6c6e65; font-size: 11px; line-height: 1.8; }
+.art { position: relative; height: 545px; isolation: isolate; background: #e9eddf; border-radius: 250px 250px 32px 32px; }
+.orbit { position: absolute; width: 79%; aspect-ratio: 1; border: 1px solid #c5ceaf; border-radius: 50%; top: 58px; left: 10.5%; }
+.orbit::after { content: ''; position: absolute; inset: 22px; border: 1px solid #c5ceaf; border-radius: 50%; }
+.artLabel { position: absolute; top: 67px; left: 0; right: 0; text-align: center; color: #586648; font-size: 9px; letter-spacing: 2px; z-index: 2; }
+.art .heroImage { object-fit: contain; object-position: center bottom; padding-top: 58px; }
+.artNote { position: absolute; left: -20px; bottom: 30px; display: flex; align-items: center; gap: 12px; background: #fffdf8; padding: 16px 22px; border: 1px solid #e2e5d9; border-radius: 18px; box-shadow: 0 8px 30px #30382c08; z-index: 2; }
+.artNote span { font-size: 12px; line-height: 1.65; color: #606853; }
+.artNote strong { font-weight: 500; color: #30382c; }
+.rituals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; border-top: 1px solid #e0e3d7; border-bottom: 1px solid #e0e3d7; padding: 30px 0; }
+.rituals > div { display: flex; gap: 14px; align-items: flex-start; }
+.rituals svg { color: #71835a; flex-shrink: 0; margin-top: 2px; }
+.rituals strong { display: block; font-size: 13px; font-weight: 500; line-height: 1.5; }
+.rituals small { display: block; color: #6c6e65; font-size: 11px; margin-top: 6px; line-height: 1.6; }
+.footer { max-width: 1280px; margin: auto; padding: 30px 48px; display: flex; justify-content: space-between; align-items: center; gap: 20px; font-size: 11px; color: #64685e; }
+.footer nav { display: flex; flex-wrap: wrap; gap: 24px; }
+.footer a { display: inline-flex; align-items: center; min-height: 44px; }
+.footer a:hover, .support:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 1050px) { .header, .footer { padding-left: 28px; padding-right: 28px; } .main { padding-left: 28px; padding-right: 28px; } .hero { gap: 28px; } .art { height: 490px; } }
+@media (max-width: 800px) { .hero { grid-template-columns: 1fr; padding: 16px 0 36px; gap: 38px; } .copy { text-align: center; } .intro, .membership { margin-left: auto; margin-right: auto; } .downloads, .devices { justify-content: center; } .copy h1 { font-size: clamp(40px, 7vw, 58px); letter-spacing: -1.7px; } .art { width: min(100%, 440px); height: 420px; margin: auto; } .artNote { left: 12px; bottom: 16px; } .rituals { grid-template-columns: 1fr; gap: 24px; padding: 28px 16px; } .footer { flex-direction: column; text-align: center; gap: 8px; } }
+@media (max-width: 420px) { .header { padding: 20px; gap: 12px; } .brand { font-size: 12px; gap: 8px; } .brand img { width: 40px; height: 40px; } .support { font-size: 10px; gap: 5px; } .main { padding: 14px 20px 0; } .eyebrow { font-size: 8px; letter-spacing: 1.2px; } .downloads { flex-direction: column; align-items: stretch; } .downloads .store { flex: auto; max-width: none; min-height: 70px; } .copy h1 { font-size: 40px; } .art { height: 340px; } .artLabel { top: 44px; font-size: 8px; } .art .heroImage { padding-top: 36px; } .intro { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .store { transition: none; } }
