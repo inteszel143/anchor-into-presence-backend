@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 import { PendingRegistration } from "@/models/PendingRegistration";
@@ -12,6 +13,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ status: false, message: "Email and a six-digit OTP are required" }, { status: 400 });
     }
     await connectDB();
+    let registrationCompleted = false;
     const pending = await PendingRegistration.findOne({ email });
     if (pending) {
       // TTL cleanup is asynchronous; enforce expiry and attempt limits in the query too.
@@ -34,6 +36,7 @@ export async function POST(req: NextRequest) {
       } else {
         await User.create(verified);
       }
+      registrationCompleted = true;
       await PendingRegistration.deleteOne({ _id: attempt._id, otpHash: attempt.otpHash });
     } else {
       // Retain password-recovery and pre-deployment verification-code compatibility.
@@ -41,12 +44,13 @@ export async function POST(req: NextRequest) {
       if (!user || !user.otp || !user.otpExpiresAt || user.otp !== otp || new Date() >= user.otpExpiresAt) {
         return NextResponse.json({ status: false, message: "Invalid or expired OTP" }, { status: 400 });
       }
-      user.isVerified = true;
-      user.otp = null;
-      user.otpExpiresAt = null;
-      await user.save();
+      // Claim the OTP once, including legacy signup and password recovery codes.
+      registrationCompleted = !user.isVerified && !user.resetPassword;
+      const updated = await User.findOneAndUpdate({ _id: user._id, otp, otpExpiresAt: { $gt: new Date() } },
+        { $set: { isVerified: true, otp: null, otpExpiresAt: null } }, { new: true });
+      if (!updated) return NextResponse.json({ status: false, message: "Invalid or expired OTP" }, { status: 400 });
     }
-    return NextResponse.json({ message: "OTP verified", status: true, data: {} });
+    return NextResponse.json({ message: "OTP verified", status: true, data: {}, ...(registrationCompleted ? { metaRegistrationId: randomUUID() } : {}) });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
       return NextResponse.json({ status: false, message: "Email already registered. Please sign in." }, { status: 409 });

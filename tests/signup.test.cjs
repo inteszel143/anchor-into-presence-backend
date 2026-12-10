@@ -190,10 +190,9 @@ test('legacy unverified users are not changed on signup or mail failure, only af
 test('existing password recovery and legacy verification codes still work', async () => {
   for (const isVerified of [true, false]) {
     const { state, verify } = setup();
-    let saves = 0;
-    state.users.push({ email: 'person@example.com', isVerified, otp: '123456', otpExpiresAt: new Date(Date.now() + 60000), save: async () => saves++ });
+    state.users.push({ _id: 42, email: 'person@example.com', isVerified, otp: '123456', otpExpiresAt: new Date(Date.now() + 60000) });
     assert.equal((await verify('123456')).status, 200);
-    assert.equal(saves, 1);
+    assert.equal(state.userWrites, 1);
     assert.equal(state.users[0].otp, null);
   }
 });
@@ -206,4 +205,34 @@ test('malformed signup requests do not send mail or write records', async () => 
   assert.equal(state.pending, null);
   assert.equal(state.users.length, 0);
   assert.equal(state.sent.length, 0);
+});
+
+for (const verified of [false, true]) {
+  test(`legacy OTP completion emits registration only for an unverified account (${verified})`, async () => {
+    const { state, verify } = setup();
+    state.users.push({ _id: 42, email: 'person@example.com', isVerified: verified,
+      otp: '123456', otpExpiresAt: new Date(Date.now() + 60000) });
+    const response = await verify('123456');
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    if (verified) assert.equal(body.metaRegistrationId, undefined);
+    else assert.match(body.metaRegistrationId, /^[a-f0-9-]{36}$/);
+    assert.equal((await verify('123456')).status, 400);
+  });
+}
+test('registration marker is emitted only after successful signup verification', async () => {
+  const { signup, verify } = setup();
+  assert.equal((await (await signup()).json()).metaRegistrationId, undefined);
+  assert.equal((await (await verify('000000')).json()).metaRegistrationId, undefined);
+  assert.match((await (await verify()).json()).metaRegistrationId, /^[a-f0-9-]{36}$/);
+});
+
+test('concurrent legacy verification consumes the OTP and issues at most one registration marker', async () => {
+  const { state, verify } = setup();
+  state.users.push({ _id: 42, email: 'person@example.com', isVerified: false,
+    otp: '123456', otpExpiresAt: new Date(Date.now() + 60000) });
+  const responses = await Promise.all([verify('123456'), verify('123456')]);
+  const bodies = await Promise.all(responses.map(response => response.json()));
+  assert.equal(bodies.filter(body => body.metaRegistrationId).length, 1);
+  assert.equal(state.userWrites, 1);
 });

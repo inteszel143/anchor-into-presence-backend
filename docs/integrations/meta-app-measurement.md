@@ -131,3 +131,23 @@ References: [Meta activities API](https://developers.facebook.com/docs/graph-api
 The inbound Insights connector is separate from app event delivery. See
 [Meta reporting](meta-reporting.md) for its reporting token, app-only scope,
 platform/campaign/ad drill-down, data limits and validation status.
+
+## Registration and subscription events (2026-12-10)
+
+Implemented locally; no deployment or live receipt validation. Successful new
+email verification and social account creation return a one-use response marker
+for consent-gated mobile `fb_mobile_complete_registration`. Password recovery and
+existing social login do not return it. Legacy OTP completion uses an atomic claim
+so concurrent requests cannot issue duplicate completion signals. Social provider
+identity-token verification remains an existing, separate authentication limitation.
+
+The Meta adapter now batches a non-monetary `Subscribe` event with the purchase for
+transactions classified by the store as initial subscription purchases. Renewals
+remain purchase-only. Amount/value stays on `fb_mobile_purchase`, so the lifecycle
+count does not add revenue. Existing reporting continues using purchase events only.
+Both events share the existing payment claim, consent/age/production checks and
+uncertain-outcome quarantine. Previously sent transactions are never replayed.
+`metaAcceptedAt` acknowledges the request, not individual Events Manager receipt.
+
+See the mobile setup guide for the explicit release flag, best-effort registration
+limitations, and the remaining on-device/Events Manager acceptance checklist.

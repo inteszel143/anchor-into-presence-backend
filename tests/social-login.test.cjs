@@ -21,7 +21,7 @@ function route(existingUser) {
     } },
   };
   const source = fs.readFileSync(path.join(__dirname, '../src/app/api/auth/socialLogin/route.ts'), 'utf8');
-  const sandbox = { exports: {}, require: name => modules[name],
+  const sandbox = { exports: {}, require: name => modules[name] ?? require(name),
     process: { env: { JWT_SECRET: 'test-only' } }, console };
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, esModuleInterop: true,
@@ -79,8 +79,10 @@ for (const fcmToken of [undefined, null, '']) {
 test('only newly created social accounts receive the first-sign-in flag', async () => {
   const newAccount = await route(null).post(identity);
   assert.equal(newAccount.body.isFirst, true);
+  assert.match(newAccount.body.metaRegistrationId, /^[a-f0-9-]{36}$/);
   const existing = await route({ _id: 'existing', provider: 'google', email: identity.email }).post(identity);
   assert.equal(existing.body.isFirst, false);
+  assert.equal(existing.body.metaRegistrationId, undefined);
 });
 
 for (const provider of ['google', 'apple']) {

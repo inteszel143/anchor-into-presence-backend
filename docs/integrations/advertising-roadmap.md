@@ -15,6 +15,13 @@ production data, launching campaigns, or deployment.
 
 ## Current architecture
 
+- 2026-12-10 local event completion: consent-gated mobile registration events now
+  follow new email verification/social creation, and initial verified paid purchases
+  batch a non-monetary Subscribe event with purchase. Existing logins/recovery and
+  renewals do not add registration/Subscribe respectively. Explicit mobile release
+  opt-in is available. Not deployed; Events Manager receipt remains unverified.
+  See the mobile and backend Meta measurement guides for coverage and limitations.
+
 - Google Play financial reporting is now implemented locally via read-only private
   earnings-bucket access, app-scoped CSV parsing, signed fee/refund/tax/adjustment
   reconciliation, and per-merchant-currency net earnings. The report card calls an

@@ -107,6 +107,8 @@ test('successful delivery is claimed once and never resent by the next worker', 
   const body = d.calls[0][1].body;
   assert.equal(body.get('anon_id'), 'XZ-anonymous');
   assert.equal(JSON.parse(body.get('custom_events'))[0]._valueToSum, 1.99);
+  assert.equal(JSON.parse(body.get('custom_events'))[1]._eventName, 'Subscribe');
+  assert.equal(JSON.parse(body.get('custom_events')).length, 2);
 });
 test('withdrawn consent prevents server-side delivery', async () => {
   const d = delivery({ allowed: false }); await d.pipeline.runAdvertisingWorker();
@@ -194,4 +196,21 @@ test('Apple pricing follows the verified current transaction offer, never its am
     assert.equal(p.applePayment({ ...apple(), ...patch }, 'app').pricing, 'unknown');
   }
   assert.equal(p.googlePayment(google(), 'token', true).pricing, 'unknown');
+});
+
+test('initial subscription adds one non-monetary Subscribe; renewals remain purchase-only', () => {
+  const { verifiedPurchaseEvent } = load('lib/advertising/events.ts');
+  const { metaPurchaseEvents } = load('lib/advertising/adapters/meta.ts');
+  const payment = p.applePayment(apple(), 'app');
+  const events = metaPurchaseEvents(verifiedPurchaseEvent(payment));
+  assert.equal(events.length, 2);
+  assert.equal(events[0]._eventName, 'fb_mobile_purchase');
+  assert.equal(events[0]._valueToSum, 1.99);
+  assert.equal(events[1]._eventName, 'Subscribe');
+  assert.equal(events[1]._valueToSum, undefined);
+  assert.equal(events[1].fb_order_id, events[0].fb_order_id);
+  assert.equal(events[1].subscription_plan, 'monthly');
+  const renewal = metaPurchaseEvents(verifiedPurchaseEvent({ ...payment, renewal: true }));
+  assert.equal(renewal.length, 1);
+  assert.equal(renewal[0].payment_kind, 'renewal');
 });

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/db";
@@ -115,6 +116,7 @@ export async function POST(req: NextRequest) {
       const response = NextResponse.json({
         message: "Social login successful!",
         isFirst: true,
+        metaRegistrationId: randomUUID(),
         data: {
           name: newUser.name, 
           email: newUser.email,

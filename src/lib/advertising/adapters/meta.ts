@@ -10,6 +10,17 @@ export function metaPurchasePayload(event: VerifiedPurchaseEvent) {
     payment_kind: event.type === 'subscription_renewed' ? 'renewal' : 'initial' };
 }
 
+// A non-monetary lifecycle event accompanies only an initial paid transaction.
+// Revenue remains exclusively on fb_mobile_purchase; renewals are purchases only.
+export function metaPurchaseEvents(event: VerifiedPurchaseEvent) {
+  const purchase = metaPurchasePayload(event);
+  return event.type === 'subscription_purchased' ? [purchase, {
+    _eventName: 'Subscribe', _logTime: purchase._logTime,
+    fb_order_id: purchase.fb_order_id, fb_currency: purchase.fb_currency,
+    fb_content_id: purchase.fb_content_id, subscription_plan: purchase.subscription_plan,
+  }] : [purchase];
+}
+
 type MetaConfiguration = { appId: string; accessToken: string; graphVersion: string };
 
 export function createMetaAdapter(config: MetaConfiguration, request: typeof fetch = fetch): ConversionAdapter {
@@ -33,7 +44,7 @@ export function createMetaAdapter(config: MetaConfiguration, request: typeof fet
           method: 'POST', signal: AbortSignal.timeout(15000), redirect: 'error',
           body: new URLSearchParams({ access_token: config.accessToken, event: 'CUSTOM_APP_EVENTS',
             anon_id: context.destinationAnonymousId, advertiser_tracking_enabled: '1', application_tracking_enabled: '1',
-            custom_events: JSON.stringify([metaPurchasePayload(event)]), }),
+            custom_events: JSON.stringify(metaPurchaseEvents(event)), }),
         });
         const body = await response.json();
         if (!response.ok || body.success !== true) {
