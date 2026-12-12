@@ -15,6 +15,13 @@ production data, launching campaigns, or deployment.
 
 ## Current architecture
 
+- Deployment update, 2026-12-10: backend/admin source `8fb4671` is live as
+  `3611f724afbd728eb860d005bfe82000f97619fc`, preserving production Next 15.5.20
+  dependencies and settings. Earlier local-only status notes below describe prior
+  validation milestones; deployment does not establish live Meta event receipt,
+  financial reconciliation or acquisition attribution. Mobile changes still need
+  a separate release. See [deployment record](../deployments/2026-12-10-meta-events.md).
+
 - 2026-12-10 local event completion: consent-gated mobile registration events now
   follow new email verification/social creation, and initial verified paid purchases
   batch a non-monetary Subscribe event with purchase. Existing logins/recovery and
