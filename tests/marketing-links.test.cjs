@@ -87,7 +87,7 @@ test('unsafe destinations, malformed labels and prototype channel keys are rejec
   }
 });
 
-function setup() {
+function setup(env = {}) {
   const records = new Map();
   const calls = { db: 0, filter: null, skip: 0, limit: 0 };
   const model = {
@@ -108,10 +108,10 @@ function setup() {
   const api = load('src/app/api/admin/marketing-links/route.ts', {
     '@/lib/db': { connectDB: async () => { calls.db++; } },
     '@/models/MarketingLink': { MarketingLink: model }, '@/lib/marketing/links': links,
-  }, { JWT_SECRET: 'test-only' });
-  const request = (method = 'GET', role = 'admin', body = input, extra = {}) => new NextRequest(`https://admin.example.com/api/admin/marketing-links${extra.query || ''}`, {
+  }, { JWT_SECRET: 'test-only', ...env });
+  const request = (method = 'GET', role = 'admin', body = input, extra = {}) => new NextRequest(`${extra.base || 'https://admin.example.com'}/api/admin/marketing-links${extra.query || ''}`, {
     method,
-    headers: { cookie: role ? `admin_session=${jwt.sign({ role }, 'test-only')}` : '', origin: extra.origin ?? 'https://admin.example.com', 'Content-Type': 'application/json' },
+    headers: { cookie: role ? `admin_session=${jwt.sign({ role }, 'test-only')}` : '', origin: extra.origin ?? 'https://admin.example.com', 'Content-Type': 'application/json', ...extra.headers },
     ...(method === 'POST' ? { body: JSON.stringify(body) } : {}),
   });
   return { api, request, calls, model, records };
@@ -142,6 +142,48 @@ test('saved links are canonical, duplicate-safe and shared through the listing e
   assert.equal(list.items[0].id, saved.id);
   assert.equal(list.items[0].name, input.name);
   assert.equal(list.total, 1);
+});
+
+test('production proxy requests save, deduplicate and list links for both configured admin hosts', async () => {
+  for (const host of ['admin.anchorintopresence.com', 'admin.anchorintopresence.net']) {
+    const { api, request, records } = setup({ NODE_ENV: 'production' });
+    const proxy = { base: 'http://localhost:3022', origin: `https://${host}`, headers: { host, 'x-forwarded-proto': 'https' } };
+    const saved = await api.POST(request('POST', 'admin', input, proxy));
+    assert.equal(saved.status, 201);
+    assert.equal((await saved.json()).item.url, links.buildMarketingLink(input).url);
+    const duplicate = await api.POST(request('POST', 'admin', input, proxy));
+    assert.equal(duplicate.status, 200);
+    assert.equal((await duplicate.json()).existing, true);
+    assert.equal(records.size, 1);
+    const list = await (await api.GET(request('GET', 'admin', input, proxy))).json();
+    assert.equal(list.total, 1);
+    assert.equal(list.items[0].name, input.name);
+  }
+});
+
+test('production rejects missing, malformed, unrelated and spoofed origins before database access', async () => {
+  const { api, request, calls } = setup({ NODE_ENV: 'production' });
+  const host = 'admin.anchorintopresence.com';
+  for (const origin of ['', 'null', 'https://unrelated.example', `http://${host}`, `https://${host}:444`, `https://${host}.evil.example`, `https://${host}/`, 'http://localhost:3022']) {
+    const req = request('POST', 'admin', input, { base: 'http://localhost:3022', origin, headers: { host, 'x-forwarded-host': host, 'x-forwarded-proto': 'https' } });
+    if (!origin) req.headers.delete('origin');
+    assert.equal((await api.POST(req)).status, 403, origin);
+  }
+  for (const requestHost of ['', 'unrelated.example', 'admin.anchorintopresence.net']) {
+    assert.equal((await api.POST(request('POST', 'admin', input, { origin: `https://${host}`, headers: { host: requestHost, 'x-forwarded-host': host } }))).status, 403);
+  }
+  // An attacker-controlled request URL is not a production trust source either.
+  assert.equal((await api.POST(request('POST'))).status, 403);
+  assert.equal(calls.db, 0);
+});
+
+test('a valid public origin does not bypass admin authentication or payload validation', async () => {
+  const { api, request, calls } = setup({ NODE_ENV: 'production' });
+  const proxy = { base: 'http://localhost:3022', origin: 'https://admin.anchorintopresence.com', headers: { host: 'admin.anchorintopresence.com' } };
+  assert.equal((await api.POST(request('POST', '', input, proxy))).status, 401);
+  assert.equal((await api.POST(request('POST', 'user', input, proxy))).status, 401);
+  assert.equal((await api.POST(request('POST', 'admin', {}, proxy))).status, 400);
+  assert.equal(calls.db, 0);
 });
 
 test('library search escapes regex operators and validates pagination', async () => {

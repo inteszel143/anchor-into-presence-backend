@@ -62,14 +62,39 @@ test('connector requests only the selected fiscal report, accepts gzip and scope
   const api=load(file,mocks,env,async(url,options)=>{
     assert.equal(url.origin,'https://api.appstoreconnect.apple.com');
     assert.equal(url.searchParams.get('filter[regionCode]'),'ZZ');
-    assert.equal(url.searchParams.get('filter[reportDate]'),'2025-01');
+    assert.equal(url.searchParams.get('filter[reportDate]'),'2025-04');
     assert.equal(url.searchParams.get('filter[vendorNumber]'),'123456');
     assert.equal(options.redirect,'error');assert.equal(options.cache,'no-store');
     const payload=jwt.verify(options.headers.Authorization.slice(7),publicKey,{algorithms:['ES256'],audience:'appstoreconnect-v1'});
     assert.equal(payload.iss,'issuer');
-    return new Response(gzipSync(report(row(),row({'Vendor Identifier':'other'}))));
+    const january = {'Start Date':'12/29/2024','End Date':'02/01/2025'};
+    return new Response(gzipSync(report(row(january),row({...january,'Vendor Identifier':'other'}))));
   });
   assert.equal((await api.getAppleFinance('2025-01')).matchedRows,1);
+});
+test('calendar month selections map to Apple fiscal periods across fiscal and calendar year boundaries', () => {
+  const expected = ['2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03'];
+  expected.forEach((period, index) => assert.equal(finance.appleFiscalReportDate(`2026-${String(index + 1).padStart(2,'0')}`),period));
+  assert.equal(finance.appleFiscalReportDate('2025-12'),'2026-03');
+  for (const invalid of ['2026-00','2026-13','2026-9','not-a-month']) assert.throws(()=>finance.appleFiscalReportDate(invalid));
+});
+test('September selection requests period 12 and retains September label with actual Apple coverage', async () => {
+  const api=load(file,mocks,env,async(url)=>{
+    assert.equal(url.searchParams.get('filter[reportDate]'),'2026-12');
+    return new Response(gzipSync(report(row({'Start Date':'08/30/2026','End Date':'09/26/2026'}))));
+  });
+  const result=await api.getAppleFinance('2026-09');
+  assert.equal(result.month,'2026-09');
+  assert.deepEqual(result.period,{start:'2026-08-30',end:'2026-09-26'});
+});
+test('December selection uses next fiscal year period 03 and never falls back to September', async () => {
+  const requests=[];
+  const api=load(file,mocks,env,async(url)=>{
+    requests.push(url.searchParams.get('filter[reportDate]'));
+    return new Response('',{status:404});
+  });
+  await assert.rejects(api.getAppleFinance('2025-12'),e=>e.code==='not_ready');
+  assert.deepEqual(requests,['2026-03']);
 });
 test('upstream failures produce safe errors and never zero totals or leaked response bodies',async()=>{
   for(const [status,code] of [[401,'access_denied'],[403,'access_denied'],[404,'not_ready'],[429,'upstream_error'],[500,'upstream_error']]) {

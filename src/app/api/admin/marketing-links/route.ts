@@ -9,6 +9,16 @@ export const dynamic = 'force-dynamic';
 const headers = { 'Cache-Control': 'private, no-store' };
 const fields = 'name destination url channel source campaign content createdAt';
 const reply = (data: unknown, status = 200) => NextResponse.json(data, { status, headers });
+// Nginx terminates HTTPS and forwards Host, but Next's URL can use the internal
+// listener address. Only accept deployed public origins with a matching Host;
+// never derive a trusted origin from client-supplied forwarded headers.
+const adminOrigins = new Set(['https://admin.anchorintopresence.com', 'https://admin.anchorintopresence.net']);
+function sameAdminOrigin(req: NextRequest) {
+  const origin = req.headers.get('origin');
+  if (!origin) return false;
+  if (adminOrigins.has(origin) && req.headers.get('host') === new URL(origin).host) return true;
+  return process.env.NODE_ENV !== 'production' && origin === req.nextUrl.origin;
+}
 function authorized(req: NextRequest) {
   try {
     const token = req.cookies.get('admin_session')?.value;
@@ -40,7 +50,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   if (!authorized(req)) return reply({ error: 'Unauthorized' }, 401);
   // Cookie-authenticated writes must come from this admin site's own origin.
-  if (req.headers.get('origin') !== req.nextUrl.origin) return reply({ error: 'Invalid request origin.' }, 403);
+  if (!sameAdminOrigin(req)) return reply({ error: 'Invalid request origin.' }, 403);
   if (!req.headers.get('content-type')?.startsWith('application/json')) return reply({ error: 'Send JSON link details.' }, 415);
   let value: ReturnType<typeof buildMarketingLink>;
   try {

@@ -1,6 +1,10 @@
 # Marketing Analytics tracking links
 
-Status: local implementation, not deployed. Analytics use backend account and verified payment records; attribution is not yet connected.
+Status checked 2026-12-17: link generation/library implementation is deployed.
+Analytics use backend account and verified payment records; attribution is not yet
+connected. The reported "Invalid request origin" saving error has been reproduced
+in production: a local fix is tested but not yet
+deployed (see the origin-error investigation below).
 The UI label is now Marketing Analytics; `/admin/advertising` is retained so
 existing bookmarks continue working. The page has Analytics overview and Tracking
 links views.
@@ -45,8 +49,87 @@ placement with ten records per page. There is no deletion or link expiry.
 - The paid medium is `cpc` for this initial builder; destination-specific ad
   platform macros and integration-specific tracking templates are not generated.
 
-Before client use, deploy the code and verify shared database access with the
+Before client use, verify shared database access with the
 actual admin accounts. Confirm the public landing-page URL and store buttons, and
 finish measurement/consent integrations before promising campaign performance or
 install/subscription attribution. Do not put private recipient information into
 campaign tags. No campaigns, newsletters or external links are sent by this UI.
+
+## Attribution audit — 2026-12-17
+
+Review complete; end-to-end attribution remains incomplete. The production
+release is `3611f724afbd728eb860d005bfe82000f97619fc`. SHA-256 comparisons confirmed
+the inspected local link builder, link model, download redirect, download page,
+advertising worker and Meta adapter match the deployed source. No settings were
+changed, events sent, or campaigns launched during this audit.
+
+| Stage | Confirmed implementation | Missing connection or validation |
+| --- | --- | --- |
+| Campaign links | UTM source/medium/campaign/content generation and library schema | Saving error is a separate open item; tags alone are not attribution |
+| Clicks | Direct destination URLs; legacy home-page campaign queries redirect to `/download` with tags retained | No campaign click collection or store-button click events in this implementation |
+| Store handoff | App Store and Google Play buttons use fixed store URLs | Landing-page campaign tags are not passed by these buttons to an install-attribution mechanism |
+| Mobile installs | Local Flutter Meta SDK activation after measurement opt-in and iOS ATT permission | Released build configuration and real event receipt not verified; existing app links handle shared content, not acquisition |
+| Subscriptions | Backend verifies payments; Meta adapter can send initial Subscribe plus purchase, and purchase-only renewals | No saved campaign/link association on verified payments; real Meta receipt and attribution not verified |
+| Meta campaign reporting | Separate read-only Insights connector | Reporting credential currently rejected; see meta-reporting.md. Restoring it does not connect newsletter/ambassador/general tracking links |
+
+The production release environment currently has `AD_MEASUREMENT_ENABLED=true`
+and `META_DELIVERY_ENABLED=true`, with app ID, delivery credential and worker
+secret present. This supersedes the older December 6 disabled-delivery observation
+for release configuration only. Running process environment, scheduler execution,
+store notification configuration, installed mobile builds, and Events Manager
+receipt were not independently checked. Credential presence is not validity.
+
+### Required next work
+
+1. Finish Meta first: resolve the reporting credential, verify mobile release
+   opt-in/configuration and actual app events, check worker scheduling and store
+   notifications, then validate consented installation, signup, initial paid
+   subscription and renewal against Events Manager and a controlled campaign.
+2. For general tracking links, define the attribution approach and reporting
+   rules before implementing it. Add consent-aware landing/store-click collection
+   and a mobile attribution integration that supports the intended store handoff.
+   Merely appending UTM tags does not establish installation attribution.
+3. Carry supported acquisition evidence into backend records and associate it
+   with verified subscription transactions, with explicit unknown/limited states,
+   initial-versus-renewal definitions, consent and duplicate protections.
+4. Validate the entire link-to-install-to-subscription flow on both platforms,
+   including denied consent, existing installs, restores and duplicate events.
+   Only then expose measured campaign conversion totals in the dashboard.
+
+No provider was selected and no additional tracking was enabled by this review.
+The user-facing attribution notice is accurate and should remain until the
+connections are implemented and validated. This is a known implementation gap,
+not a state that will resolve merely by starting advertising.
+
+## Tracking-link origin-error investigation — 2026-12-17
+
+Status: cause reproduced; fix implemented and tested locally, not deployed.
+
+Production nginx serves `admin.anchorintopresence.com` and
+`admin.anchorintopresence.net` over HTTPS and forwards requests to
+`http://127.0.0.1:3022`, preserving Host and setting X-Forwarded-Proto. The old
+POST handler compares the browser Origin directly with `req.nextUrl.origin`,
+which need not represent the public site behind this proxy.
+
+A request to the running production app with the public Origin/Host and proxy
+protocol headers reproduced HTTP 403 "Invalid request origin." The diagnostic
+used a short-lived server-local admin session and an invalid `{}` payload, which
+cannot create a link. No production record was written.
+
+The local fix accepts only the two configured HTTPS admin origins with a matching
+Host header in production. It does not trust X-Forwarded-Host or arbitrary request
+URLs to authorize writes. Direct same-origin local development still works.
+Admin authentication, JSON validation, unique URL keys and database failure
+handling remain in place. Adding another production admin domain requires an
+explicit update to this allowlist after confirming proxy configuration.
+
+All 13 marketing-link tests passed, including save/list/deduplication under the
+production proxy header pattern for both domains, invalid and missing origins,
+spoofed forwarded hosts, mismatched hosts and authentication failures. These
+route tests use an in-memory database model; they are not a production MongoDB
+save or a browser acceptance test.
+
+Remaining: deploy the reviewed fix with authorization, then use an authenticated
+admin browser to generate and save a test link, refresh the shared library, and
+confirm a second save reuses the same record. A real production save has not yet
+been verified. This correction does not add click/install/subscription attribution.

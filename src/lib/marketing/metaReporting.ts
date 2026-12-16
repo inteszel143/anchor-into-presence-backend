@@ -46,7 +46,9 @@ function label(value: unknown, fallback: string): string {
 }
 function responseError(status: number, body: Raw): MetaReportingError {
   const error = body.error && typeof body.error === 'object' ? body.error as Raw : {};
-  if (error.code === 190 || status === 401) return new MetaReportingError('token_invalid', 'The Meta reporting token expired or is invalid. Update the server reporting credential.', 502);
+  // A rejected credential does not establish time-based expiry, even for a
+  // token created without an expiration date. Do not infer expiry from code 190.
+  if (error.code === 190 || status === 401) return new MetaReportingError('token_invalid', 'Meta rejected the reporting credential. This does not confirm that the token expired. Verify the configured reporting token and its authorization in Meta.', 502);
   if ([10, 200, 294].includes(Number(error.code)) || status === 403) return new MetaReportingError('access_denied', 'Meta denied reporting access. Verify ads_read and access to the assigned ad account.', 502);
   if ([4, 17, 32, 613, 80004].includes(Number(error.code)) || status === 429) return new MetaReportingError('rate_limited', 'Meta is limiting reporting requests. Please retry in a few minutes.', 429);
   // Never return Meta's raw message, paging URL or request headers to the client.

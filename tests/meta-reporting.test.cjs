@@ -75,6 +75,16 @@ test('Meta errors are safe and distinguish token, permissions and throttling',as
  }
  await assert.rejects(()=>connector.fetchMetaReport(config,range,async()=>{throw Error(config.token)}),e=>e.code==='network_error'&&!e.message.includes(config.token));
 });
+test('credential rejection without an expiry diagnosis is reported accurately',async()=>{
+ for(const error of [{code:190},{code:190,error_subcode:467},{}]){
+  await assert.rejects(()=>connector.fetchMetaReport(config,range,async()=>json({error:{...error,message:config.token}},401)),e=>{
+   assert.equal(e.code,'token_invalid');
+   assert.match(e.message,/does not confirm that the token expired/);
+   assert.equal(e.message.includes(config.token),false);
+   return true;
+  });
+ }
+});
 test('platform grouping keeps other placements distinct and uses safe labels',()=>{
  assert.equal(metrics.platformName('instagram'),'Instagram');assert.equal(metrics.platformName('audience_network'),'Audience Network');
  assert.equal(metrics.platformName('constructor'),'Other Meta placement (constructor)');

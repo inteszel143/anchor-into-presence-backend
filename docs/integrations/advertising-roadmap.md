@@ -15,6 +15,19 @@ production data, launching campaigns, or deployment.
 
 ## Current architecture
 
+- 2026-12-17 Apple financial report investigation: month-picker values were sent
+  as fiscal period codes, so December 2026 selected September's report. Correct
+  fiscal-year/period conversion and clearer labels are tested locally, not
+  deployed. Read-only corrected requests confirmed September/November coverage
+  and no available December report. See [investigation](apple-financial-reporting.md#month-mapping-investigation--2026-12-17).
+
+- 2026-12-17 attribution audit: deployed link generation and download handoff
+  still do not collect clicks or join installations/subscriptions to campaigns.
+  Release configuration now enables measurement and Meta delivery, but runtime,
+  scheduler, mobile release and actual Meta receipt remain unverified. Meta
+  reporting credential rejection is separately unresolved. See
+  [tracking attribution audit](marketing-links.md#attribution-audit--2026-12-17).
+
 - Deployment update, 2026-12-10: backend/admin source `8fb4671` is live as
   `3611f724afbd728eb860d005bfe82000f97619fc`, preserving production Next 15.5.20
   dependencies and settings. Earlier local-only status notes below describe prior

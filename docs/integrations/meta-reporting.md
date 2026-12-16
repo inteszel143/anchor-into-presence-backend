@@ -71,6 +71,33 @@ asynchronous Insights jobs and durable aggregates.
 
 ## Verification
 
+On 2026-12-17 (Asia/Manila), a read-only account request using the production
+release environment returned HTTP 401, OAuthException code 190, with no subcode.
+This confirms rejection of that configured reporting credential, not time-based
+expiry or the validity of the originally generated token. The configured token
+has no embedded whitespace or surrounding quotes and differs from the delivery
+token. The running process environment was not independently inspected.
+No credentials, server settings, or campaigns were changed. After explicit user
+approval, token metadata inspection was attempted with the configured app access
+token authorizing the debug request. Meta rejected that request with HTTP 401 and
+code 190, returning no token metadata. This is a request authorization failure,
+not a debugger result proving reporting-token expiry. A repeated account request
+also returned code 190 with the message "Got unexpected null" and no subcode.
+The cause remains unresolved. Next: inspect the configured reporting credential
+through Meta's authenticated Access Token Debugger or obtain a valid debugger
+authorization credential, then verify ads_read and assigned ad-account access.
+The local error message now describes rejection without inferring expiry. This
+wording change is tested locally and has not been deployed.
+
+Paused at the user's request on 2026-12-17 while they follow up with Tina.
+Issue remains unresolved. Ask Tina to inspect the configured reporting token in
+https://developers.facebook.com/tools/debug/accesstoken/ while signed in and
+share only validity, expiration, and permissions results, never the token itself.
+Resume by reviewing those results and confirming the server uses the intended
+credential. The local wording correction passed all 15 Meta reporting tests;
+it has not been committed or deployed. No further production action is pending
+execution while this work is paused.
+
 On 2026-12-03 (Asia/Manila), read-only live checks confirmed access to the configured
 ad account and its Insights endpoint. The account reported USD and America/New_York.
 No app-linked ad sets or November 2026 Insights rows were returned. This verifies

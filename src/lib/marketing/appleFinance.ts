@@ -115,6 +115,14 @@ export function parseAppleFinance(text: string, month: string, productIds: strin
     })) };
 }
 export function validFiscalMonth(month: string) { return /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month >= '2008-01' && month <= new Date().toISOString().slice(0, 7); }
+// The month picker uses calendar month names. Apple's API instead numbers fiscal
+// periods October=01 through September=12, with Oct–Dec in the next fiscal year.
+// Keep the selected month in the response; coverage dates come from Apple's file.
+export function appleFiscalReportDate(month: string) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new FinanceError('Choose a valid report month.', 400, 'invalid_month');
+  const [year, calendarMonth] = month.split('-').map(Number);
+  return `${year + (calendarMonth >= 10 ? 1 : 0)}-${String((calendarMonth + 2) % 12 + 1).padStart(2, '0')}`;
+}
 export async function getAppleFinance(month: string): Promise<AppleFinanceReport> {
   if (!validFiscalMonth(month)) throw new FinanceError('Choose a valid fiscal month, no later than the current month.', 400, 'invalid_month');
   const { APPLE_FINANCE_VENDOR_NUMBER: vendor, APPLE_FINANCE_ISSUER_ID: issuer, APPLE_FINANCE_KEY_ID: keyId,
@@ -127,7 +135,7 @@ export async function getAppleFinance(month: string): Promise<AppleFinanceReport
   try { token = jwt.sign({}, await readFile(keyPath, 'utf8'), { algorithm: 'ES256', keyid: keyId, issuer, audience: 'appstoreconnect-v1', expiresIn: '5m' }); }
   catch { throw new FinanceError('The Apple financial reporting key is missing or invalid.', 503, 'not_configured'); }
   const url = new URL('https://api.appstoreconnect.apple.com/v1/financeReports');
-  for (const [k, v] of Object.entries({ regionCode: 'ZZ', reportType: 'FINANCIAL', reportDate: month, vendorNumber: vendor })) url.searchParams.set(`filter[${k}]`, v);
+  for (const [k, v] of Object.entries({ regionCode: 'ZZ', reportType: 'FINANCIAL', reportDate: appleFiscalReportDate(month), vendorNumber: vendor })) url.searchParams.set(`filter[${k}]`, v);
   const response = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/a-gzip' }, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(45000) });
   if ([401, 403].includes(response.status)) throw new FinanceError('Apple denied financial report access. Check the Team API key and its report permissions.', 503, 'access_denied');
   if (response.status === 404) throw new FinanceError('Apple did not return a financial report for this fiscal month.', 404, 'not_ready');
