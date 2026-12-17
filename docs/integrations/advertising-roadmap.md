@@ -15,6 +15,14 @@ production data, launching campaigns, or deployment.
 
 ## Current architecture
 
+- 2026-12-17 tracking implementation: provider-independent consented download-page
+  visits and store-button counts are implemented locally, disabled by default and
+  not deployed. Includes separate measurement URLs, duplicate/withdrawal handling,
+  90-day retention and an admin activity view. Install/subscription attribution
+  remains unconnected. User has no provider and requested a recommendation;
+  AppsFlyer pilot recommended subject to export access/pricing, not selected or
+  purchased. See [tracking attribution](tracking-attribution.md).
+
 - 2026-12-17 Apple financial report investigation: month-picker values were sent
   as fiscal period codes, so December 2026 selected September's report. Correct
   fiscal-year/period conversion and clearer labels are tested locally, not

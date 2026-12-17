@@ -71,6 +71,27 @@ asynchronous Insights jobs and durable aggregates.
 
 ## Verification
 
+Latest follow-up from Tina, relayed by the user on 2026-12-17: the Meta Access
+Token Debugger reported that the original session was invalidated following a
+password change or security reasons. This identifies invalidation rather than
+scheduled expiration according to Tina's check; it was not independently
+confirmed through our rejected debug request.
+
+Tina reports a replacement with Valid=True, type System User, expiration Never,
+data-access expiration Never, App ID `1594524162430820`, and permissions
+`ads_read` and `public_profile`. No token is recorded in this document.
+The replacement was shared in chat, so recommend revoking it and placing a fresh
+replacement directly in secure server configuration, not in chat or source.
+
+Current status: cause identified; production reporting connection not yet fixed
+or retested with a replacement. Next: securely update `META_ADS_ACCESS_TOKEN`,
+confirm the intended app ID and the system user's assigned ad-account access,
+reload the application environment as needed, then test account/ad-set/Insights
+retrieval and dashboard refresh. A valid token and ads_read scope alone do not
+establish access to the configured ad account. Keep this reporting credential
+separate from `META_APP_ACCESS_TOKEN`, used for event delivery. No production
+credential or setting was changed by recording this follow-up.
+
 On 2026-12-17 (Asia/Manila), a read-only account request using the production
 release environment returned HTTP 401, OAuthException code 190, with no subcode.
 This confirms rejection of that configured reporting credential, not time-based

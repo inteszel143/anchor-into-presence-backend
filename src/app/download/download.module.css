@@ -23,6 +23,11 @@
 .store small { display: block; font-size: 10px; line-height: 1.4; color: #5e6656; }
 .store strong { display: block; font-size: 19px; line-height: 1.4; font-weight: 600; white-space: nowrap; }
 .devices { display: flex; align-items: center; gap: 7px; color: #59624f; font-size: 11px; margin: 0; }
+.measurementChoice { max-width: 470px; margin: 16px 0; padding: 14px; border: 1px solid #d1d7c6; border-radius: 12px; background: #fffdf8; text-align: left; }
+.measurementChoice p { font-size: 12px; line-height: 1.7; margin: 0 0 8px; }
+.measurementChoice > div { display: flex; gap: 12px; flex-wrap: wrap; }
+.measurementChoice button { min-height: 44px; padding: 8px 12px; border: 1px solid #c5ceaf; border-radius: 8px; background: #fff; color: #30382c; font: inherit; font-size: 12px; cursor: pointer; }
+.measurementChoice button:focus-visible { outline: 3px solid #71835a; outline-offset: 3px; }
 .membership { max-width: 440px; margin: 22px 0 0; color: #6c6e65; font-size: 11px; line-height: 1.8; }
 .art { position: relative; height: 545px; isolation: isolate; background: #e9eddf; border-radius: 250px 250px 32px 32px; }
 .orbit { position: absolute; width: 79%; aspect-ratio: 1; border: 1px solid #c5ceaf; border-radius: 50%; top: 58px; left: 10.5%; }

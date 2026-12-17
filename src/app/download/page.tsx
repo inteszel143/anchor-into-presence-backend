@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Leaf, Heart, Sun, Smartphone } from 'lucide-react';
 import styles from './download.module.css';
+import DownloadButtons from './DownloadButtons';
 
 export const metadata: Metadata = {
   title: 'Download the app | Anchor Into Presence',
@@ -26,21 +27,7 @@ export default function DownloadPage() {
           <span className={styles.eyebrow}><span /> YOUR DAILY MOMENT OF PRESENCE</span>
           <h1 id="download-title">A quieter moment.<br /><em>Always with you.</em></h1>
           <p className={styles.intro}>Come back to your breath, find your steadiness, and make a little space for yourself. Your daily practice starts here.</p>
-          <div className={styles.downloads} id="begin" aria-label="Download the app">
-            <a className={styles.store} href="https://apps.apple.com/app/id6751270555" aria-label="Download Anchor Into Presence on the App Store">
-              <Image src="/assets/images/apple-icon.svg" alt="" width={28} height={32} />
-              <span><small>Download on the</small><strong>App Store</strong></span><ArrowRight size={19} aria-hidden="true" />
-            </a>
-            <a className={styles.store} href="https://play.google.com/store/apps/details?id=com.mediation.mindfullyevolve.mindfully_evolve_app" aria-label="Get Anchor Into Presence on Google Play">
-              <svg width="28" height="32" viewBox="0 0 28 32" fill="none" aria-hidden="true">
-                <path d="M3 2.2 15.5 16 3 29.8c-.7-.4-1-1.1-1-2V4.2c0-.9.3-1.6 1-2Z" fill="#4285F4" />
-                <path d="M3 2.2 20.1 12l-4.6 4L3 2.2Z" fill="#34A853" />
-                <path d="M3 29.8 15.5 16l4.6 4L3 29.8Z" fill="#EA4335" />
-                <path d="m15.5 16 4.6-4 5.1 3c1.1.6 1.1 1.4 0 2l-5.1 3-4.6-4Z" fill="#FBBC05" />
-              </svg>
-              <span><small>Get it on</small><strong>Google Play</strong></span><ArrowRight size={19} aria-hidden="true" />
-            </a>
-          </div>
+          <DownloadButtons />
           <p className={styles.devices}><Smartphone size={15} aria-hidden="true" /> Available for iPhone, iPad & Android</p>
           <p className={styles.membership}>Free to download. Full access to meditations, Community, and Track requires a paid subscription. View plans and pricing in the app before subscribing.</p>
         </div>

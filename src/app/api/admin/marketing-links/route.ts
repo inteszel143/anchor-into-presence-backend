@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
 import { connectDB } from '@/lib/db';
 import { MarketingLink } from '@/models/MarketingLink';
-import { buildMarketingLink } from '@/lib/marketing/links';
+import { buildMarketingLink, downloadMeasurementUrl } from '@/lib/marketing/links';
+import { clickMeasurementEnabled } from '@/lib/marketing/clickMeasurement';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const headers = { 'Cache-Control': 'private, no-store' };
@@ -29,7 +30,8 @@ function authorized(req: NextRequest) {
 }
 function serialize(row: Record<string, unknown>) {
   const { _id, ...values } = row;
-  return { id: String(_id), ...values };
+  const id = String(_id);
+  return { id, ...values, measurementUrl: clickMeasurementEnabled() && typeof values.url === 'string' ? downloadMeasurementUrl({ id, url: values.url }) : null };
 }
 export async function GET(req: NextRequest) {
   if (!authorized(req)) return reply({ error: 'Unauthorized' }, 401);
@@ -44,7 +46,7 @@ export async function GET(req: NextRequest) {
       MarketingLink.find(filter).select(fields).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * 10).limit(10).lean<Record<string, unknown>[]>(),
       MarketingLink.countDocuments(filter),
     ]);
-    return reply({ items: items.map(serialize), total, page, pages: Math.max(1, Math.ceil(total / 10)) });
+    return reply({ items: items.map(serialize), total, page, pages: Math.max(1, Math.ceil(total / 10)), measurementEnabled: clickMeasurementEnabled() });
   } catch { return reply({ error: 'Saved links are unavailable. Please try again.' }, 503); }
 }
 export async function POST(req: NextRequest) {

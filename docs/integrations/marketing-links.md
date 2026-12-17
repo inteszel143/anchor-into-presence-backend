@@ -1,5 +1,12 @@
 # Marketing Analytics tracking links
 
+Update 2026-12-17: consented visit/store-click measurement is now implemented
+locally as an optional, disabled-by-default feature. Original links still work;
+measurement requires a separately copied first-party measurement URL and visitor
+opt-in. Installs/subscriptions remain unconnected. See the
+[implementation and release notes](tracking-attribution.md). The deployed behavior
+and earlier audit below do not imply that this new feature has been activated.
+
 Status checked 2026-12-17: link generation/library implementation is deployed.
 Analytics use backend account and verified payment records; attribution is not yet
 connected. The reported "Invalid request origin" saving error has been reproduced

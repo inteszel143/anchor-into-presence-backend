@@ -108,6 +108,7 @@ function setup(env = {}) {
   const api = load('src/app/api/admin/marketing-links/route.ts', {
     '@/lib/db': { connectDB: async () => { calls.db++; } },
     '@/models/MarketingLink': { MarketingLink: model }, '@/lib/marketing/links': links,
+    '@/lib/marketing/clickMeasurement': load('src/lib/marketing/clickMeasurement.ts', {}, env),
   }, { JWT_SECRET: 'test-only', ...env });
   const request = (method = 'GET', role = 'admin', body = input, extra = {}) => new NextRequest(`${extra.base || 'https://admin.example.com'}/api/admin/marketing-links${extra.query || ''}`, {
     method,
@@ -204,4 +205,18 @@ test('database failure is reported without exposing credentials or claiming a sa
   const result = await response.json();
   assert.ok(!result.error.includes('private connection'));
   assert.match(result.error, /Could not save/);
+});
+
+test('measurement links are opt-in server capability and do not replace original saved URLs', async () => {
+  const enabled = { MARKETING_CLICK_MEASUREMENT_ENABLED: 'true', MARKETING_CLICK_MEASUREMENT_SECRET: 'test-only-measurement-secret-more-than-32-characters' };
+  for (const settings of [{}, enabled]) {
+    const { api, request, records } = setup(settings);
+    const original = links.buildMarketingLink({ ...input, destination: 'https://admin.anchorintopresence.com/download' });
+    records.set('fixture', { _id: '0123456789abcdef01234567', ...original, createdAt: new Date().toISOString() });
+    const response = await (await api.GET(request())).json();
+    assert.equal(response.items[0].url, original.url);
+    assert.equal(response.measurementEnabled, !!settings.MARKETING_CLICK_MEASUREMENT_ENABLED);
+    if (response.measurementEnabled) assert.equal(new URL(response.items[0].measurementUrl).searchParams.get('aip_link'), '0123456789abcdef01234567');
+    else assert.equal(response.items[0].measurementUrl,null);
+  }
 });

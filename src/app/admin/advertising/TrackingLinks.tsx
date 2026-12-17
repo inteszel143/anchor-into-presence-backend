@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import { buildMarketingLink, marketingChannels, type LinkInput, type MarketingChannel, type SavedMarketingLink } from '@/lib/marketing/links';
 import styles from './advertising.module.css';
 import { appDownloadUrl } from '@/lib/marketing/download';
+import TrackingLinkActivity from './TrackingLinkActivity';
 
 const initial: LinkInput = {
   name: '', destination: appDownloadUrl, channel: 'email',
   source: 'newsletter', campaign: '', content: '',
 };
-type LinkList = { items: SavedMarketingLink[]; total: number; pages: number };
+type LinkList = { items: SavedMarketingLink[]; total: number; pages: number; measurementEnabled?: boolean };
 
 export default function TrackingLinks() {
   const [form, setForm] = useState<LinkInput>(initial);
@@ -24,6 +25,7 @@ export default function TrackingLinks() {
   const [list, setList] = useState<LinkList>({ items: [], total: 0, pages: 1 });
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
+  const [activityLink, setActivityLink] = useState<string | null>(null);
   const titleInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -70,7 +72,7 @@ export default function TrackingLinks() {
     <section className={styles.card} aria-labelledby="tracking-links-title">
       <h2 id="tracking-links-title">Create a tracking link</h2>
       <p className={styles.description}>Create links for newsletters, ambassador promotions, social posts and other campaigns. Reuse a saved link as the starting point for your next promotion.</p>
-      <p className={styles.linkNotice}>These links carry campaign tags. They do not yet record clicks or connect app installs and subscriptions to a campaign. Account and verified payment totals are available in Analytics overview; campaign attribution is not yet connected.</p>
+      <p className={styles.linkNotice}>Generated links carry campaign tags. {list.measurementEnabled ? 'For saved links to our download page, copy the measurement link to count consented visits and store-button clicks.' : 'Download-link click measurement is not enabled.'} App installs and subscriptions are not yet connected to these campaigns. Account and verified payment totals are available in Analytics overview.</p>
       <form onSubmit={event => { event.preventDefault(); setError(''); setFeedback(''); try { setGenerated(buildMarketingLink(form)); } catch (error) { setGenerated(null); setError(error instanceof Error ? error.message : 'Check the link details.'); } }} noValidate>
         <fieldset className={styles.linkFields} disabled={saving}>
           <legend className={styles.srOnly}>Marketing link details</legend>
@@ -108,6 +110,13 @@ export default function TrackingLinks() {
           <p className={styles.description}>{link.source} · {link.campaign}{link.content ? ` · ${link.content}` : ''}</p>
           <label className={styles.srOnly} htmlFor={`saved-${link.id}`}>URL for {link.name}</label><input id={`saved-${link.id}`} className={styles.savedUrl} value={link.url} readOnly onFocus={event => event.target.select()} />
           <div className={styles.linkActions}><button type="button" className={styles.actionButton} onClick={() => copy(link.url)}>Copy link<span className={styles.srOnly}>: {link.name}</span></button><button type="button" className={styles.textButton} disabled={saving} onClick={() => reuse(link)}>Reuse details<span className={styles.srOnly}>: {link.name}</span></button><span className={styles.reportContext}>Saved {new Date(link.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })}</span></div>
+          {link.measurementUrl && <div className={styles.generatedLink}>
+            <label htmlFor={`measured-${link.id}`}>Measurement link<input id={`measured-${link.id}`} className={styles.savedUrl} value={link.measurementUrl} readOnly onFocus={event => event.target.select()} /></label>
+            <button type="button" className={styles.actionButton} onClick={() => copy(link.measurementUrl!)}>Copy measurement link<span className={styles.srOnly}>: {link.name}</span></button>
+            <p className={styles.footnote}>Use this URL for consented download-page and store-button counts. The original URL above remains available without this measurement.</p>
+          </div>}
+          <button type="button" className={styles.textButton} aria-expanded={activityLink === link.id} onClick={() => setActivityLink(current => current === link.id ? null : link.id)}>{activityLink === link.id ? 'Hide activity' : 'View activity'}<span className={styles.srOnly}>: {link.name}</span></button>
+          {activityLink === link.id && <TrackingLinkActivity linkId={link.id} />}
         </li>)}</ul>}
         {list.pages > 1 && <nav className={styles.linkActions} aria-label="Saved links pages"><button type="button" className={styles.actionButton} disabled={page <= 1} onClick={() => setPage(previous => previous - 1)}>Previous</button><span>Page {page} of {list.pages}</span><button type="button" className={styles.actionButton} disabled={page >= list.pages} onClick={() => setPage(previous => previous + 1)}>Next</button></nav>}
       </>}

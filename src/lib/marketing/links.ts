@@ -8,7 +8,21 @@ export const marketingChannels = {
 } as const;
 export type MarketingChannel = keyof typeof marketingChannels;
 export type LinkInput = { name: string; destination: string; channel: MarketingChannel; source: string; campaign: string; content: string };
-export type SavedMarketingLink = LinkInput & { id: string; url: string; createdAt: string };
+export type SavedMarketingLink = LinkInput & { id: string; url: string; createdAt: string; measurementUrl?: string | null };
+
+// Only our download page implements measurement. Other destinations retain
+// their original links and must never be presented as measured.
+export function downloadMeasurementUrl(link: { id: string; url: string }): string | null {
+  if (!/^[a-f\d]{24}$/i.test(link.id)) return null;
+  try {
+    const url = new URL(link.url);
+    if (!['https://admin.anchorintopresence.com', 'https://admin.anchorintopresence.net'].includes(url.origin) ||
+        url.username || url.password || !['/', '/download'].includes(url.pathname)) return null;
+    url.pathname = '/download';
+    url.searchParams.set('aip_link', link.id);
+    return url.toString();
+  } catch { return null; }
+}
 
 function text(value: unknown, label: string, max: number, required = true) {
   if (typeof value !== 'string') throw new Error(`${label} must be text.`);
@@ -39,6 +53,8 @@ export function buildMarketingLink(input: unknown): LinkInput & { url: string } 
   // Replace existing campaign tags to avoid carrying a previous promotion's identity.
   // Preserve unrelated query parameters and the destination fragment.
   for (const key of [...target.searchParams.keys()]) if (key.toLowerCase().startsWith('utm_')) target.searchParams.delete(key);
+  // Reusing a measured download URL must not carry the old campaign's record ID.
+  if (downloadMeasurementUrl({ id: '000000000000000000000000', url: target.toString() })) target.searchParams.delete('aip_link');
   const cleanDestination = target.toString();
   target.searchParams.set('utm_source', source);
   target.searchParams.set('utm_medium', marketingChannels[channel].medium);
