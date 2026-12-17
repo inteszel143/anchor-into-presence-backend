@@ -1,5 +1,12 @@
 # Marketing Analytics tracking links
 
+Deployment update 2026-12-17: the origin-check fix is live. Save, duplicate save,
+fresh listing and rejection of unrelated origins passed through the public site's
+authenticated API. The temporary verification link was removed. Click-measurement
+code is also deployed but explicitly disabled; installs/subscriptions remain
+unconnected. See [release details](../deployments/2026-12-17-dashboard-feedback.md).
+This supersedes earlier local-only status notes below.
+
 Update 2026-12-17: consented visit/store-click measurement is now implemented
 locally as an optional, disabled-by-default feature. Original links still work;
 measurement requires a separately copied first-party measurement URL and visitor

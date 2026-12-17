@@ -15,6 +15,14 @@ production data, launching campaigns, or deployment.
 
 ## Current architecture
 
+- 2026-12-17 deployment: release `b4f9321f5998f0ddb6891a3933ecc27c2de357f6`
+  is live on the preserved Next 15.5.20 runtime. Meta reporting connects with the
+  replacement credential; tracking-link save/reload/deduplication and corrected
+  Apple month mappings passed live API checks. Click-measurement code is deployed
+  but explicitly disabled; installation/subscription attribution remains absent.
+  This supersedes local-only statuses below for these fixes. See
+  [deployment record](../deployments/2026-12-17-dashboard-feedback.md).
+
 - 2026-12-17 tracking implementation: provider-independent consented download-page
   visits and store-button counts are implemented locally, disabled by default and
   not deployed. Includes separate measurement URLs, duplicate/withdrawal handling,

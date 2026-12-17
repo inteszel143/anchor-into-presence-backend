@@ -1,5 +1,12 @@
 # Meta reporting in Marketing Analytics
 
+Update 2026-12-17: the replacement reporting credential is installed in production
+and fresh authenticated Meta report retrieval passed (HTTP 200, no app-linked
+ad sets or report rows). Reporting connectivity is resolved. Event delivery and
+attribution remain separate validation work. See the
+[deployment record](../deployments/2026-12-17-dashboard-feedback.md); earlier
+unresolved/local-only notes below describe the investigation before this release.
+
 Status: implemented locally, not deployed. This reads advertising reports only;
 it does not enable event delivery, create ads, or change mobile consent.
 

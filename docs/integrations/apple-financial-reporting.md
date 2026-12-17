@@ -1,5 +1,11 @@
 # Apple financial reporting
 
+Deployment update 2026-12-17: the fiscal-period mapping and label correction is
+live. Authenticated API checks confirmed September and November coverage and
+December's unavailable-report response. See the
+[deployment record](../deployments/2026-12-17-dashboard-feedback.md). This
+supersedes the local-only/pending deployment status in the investigation below.
+
 The connector is deployed and live report-period retrieval was checked on
 2026-12-17. A fiscal month mapping correction is tested locally but not deployed;
 see the investigation below. Financial amounts have not been reconciled against

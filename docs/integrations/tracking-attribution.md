@@ -1,5 +1,12 @@
 # Tracking attribution implementation
 
+Deployment update 2026-12-17: code is deployed in release
+`b4f9321f5998f0ddb6891a3933ecc27c2de357f6`, with click collection explicitly
+disabled and verified inactive. No provider was selected or mobile app released.
+Install/subscription attribution remains unconnected. See
+[release details](../deployments/2026-12-17-dashboard-feedback.md). The initial
+local-only status below records the implementation stage before deployment.
+
 ## Status — 2026-12-17
 
 The user requested implementation of Tina's second feedback item. The first,
